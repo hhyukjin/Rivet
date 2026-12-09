@@ -100,6 +100,10 @@ export default function create(): Page {
     const tipPrev = new THREE.Vector3();
     const mouthPrev = new THREE.Vector3();
     const vTip = new THREE.Vector3();
+    const vJ = new THREE.Vector3();
+    /** World position of a boom/arm joint given in the upper-frame (f, y) plane. */
+    const jointWorld = (f: number, y: number): THREE.Vector3 =>
+      vJ.set(0, y, -f).applyAxisAngle(Y_AXIS, S.swing).applyQuaternion(model.root.quaternion).add(model.root.position);
     const vMouth = new THREE.Vector3();
     const vN = new THREE.Vector3();
     const vEye = new THREE.Vector3();
@@ -569,7 +573,11 @@ export default function create(): Page {
       model.applyPose(pose, S.swing);
       root.updateMatrixWorld(true);
       model.tipAnchor.getWorldPosition(vTip);
-      if (tipBlocked(vTip)) {
+      const jointBuried = (f: number, y: number, depth: number): boolean => {
+        const j = jointWorld(f, y);
+        return j.y < S.y - depth;
+      };
+      if (tipBlocked(vTip) || jointBuried(pose.Ef, pose.Ey, 0.8) || jointBuried(pose.A1f, pose.A1y, 1.7)) {
         // bucket tip would enter the truck bed shell / frame or dig too deep: undo this frame's joint motion
         pose.th = sPrev.th; pose.ta = sPrev.ta; pose.tk = sPrev.tk; S.swing = sPrev.sw;
         S.rateBoom = S.rateArm = S.rateBucket = 0;
