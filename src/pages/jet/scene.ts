@@ -130,8 +130,10 @@ export const CAMS = {
 } as const;
 
 export const PROP_BLADES = 5;
-/** Visual propeller rev/s at 100 % (slow-motion; real ratio is ~14.9:1 from the power turbine; the first sun then spins at that multiple). */
-export const PROP_REV = 0.3;
+/** Turboprop visual rev/s at 100 %: free power turbine = gearbox input sun 1 (one shaft, one angle). */
+export const TP_PT_REV = 1.8;
+/** Turboprop gas generator visual rev/s at 100 %: real ratio ~38,000 : 18,000 rpm vs the power turbine. */
+export const TP_GG_REV = TP_PT_REV * (38000 / 18000);
 /** Visual-only reduction-housing profile [x, r]. */
 const GEAR_PROF: [number, number][] = [[-0.72, 0.0], [-0.7, 0.16], [-0.62, 0.27], [-0.45, 0.305], [-0.2, 0.3], [0.0, 0.265], [0.12, 0.23], [0.26, 0.22]];
 const gearR = (x: number): number => (x <= -0.72 ? 0 : x >= 0.26 ? 0.22 : pw(GEAR_PROF as unknown as Tbl, x, 1));
@@ -254,6 +256,8 @@ const PL_M = 0.0118; // module (scene units)
 const PL_W = 0.06; // face width
 /** Carrier speed / sun speed per stage = Zs / (Zs + Zr). */
 const PL_KAPPA = PL_ZS / (PL_ZS + PL_ZR);
+/** Visual propeller rev/s at 100 % = power turbine x kappa^2 = TP_PT_REV / 14.88 (prop angle is derived from the turbine angle in update()). */
+export const PROP_REV = TP_PT_REV * PL_KAPPA * PL_KAPPA;
 
 /** Toothed spur gear (external) or toothed annulus (internal ring), axis = X, tooth 0 centred on +Y. */
 function planetGearGeo(teeth: number, internal: boolean, ringWall = 0): THREE.BufferGeometry {
@@ -1073,9 +1077,11 @@ export async function buildJet(): Promise<JetModel> {
     if (sim.type !== curType) typeParts(sim.type);
     const ty = sim.type;
     for (const g of groups) applyGroup(g, g.show(ty, sim.afterburner), dt);
-    a1 += sim.n1 * N1_REV * speed * TAU * dt;
-    a2 += sim.n2 * N2_REV * speed * TAU * dt;
-    ap += sim.n1 * PROP_REV * speed * TAU * dt;
+    const tp = ty === 'turboprop';
+    a1 += sim.n1 * (tp ? TP_PT_REV : N1_REV) * speed * TAU * dt;
+    a2 += sim.n2 * (tp ? TP_GG_REV : N2_REV) * speed * TAU * dt;
+    // prop shaft = power-turbine angle through both stages (carrier/sun = kappa each): exactly a1 / 14.88
+    if (tp) ap = a1 * PL_KAPPA * PL_KAPPA;
     const a1v = ty === 'turbojet' ? a2 : a1;
     for (const s of spin1) s.pivot.rotation.x = a1v + s.phase;
     for (const s of spin2) s.pivot.rotation.x = a2 + s.phase;
