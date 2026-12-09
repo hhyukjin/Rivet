@@ -348,8 +348,28 @@ export default function create(): Page {
       camBtns.forEach((b) => b.classList.add('btn-sm'));
       const grp = (label: string, kids: Array<HTMLElement | null>): HTMLElement =>
         h('div', { class: 'hel-group', attrs: { role: 'group', 'aria-label': label } }, kids);
-      const camGrp = h('div', { class: 'hel-cam', attrs: { role: 'group', 'aria-label': '카메라' } }, camBtns);
+      const cpBtn = button('조종', () => setCockpit(panel?.classList.contains('is-closed') ?? false));
+      cpBtn.classList.add('btn-sm', 'hel-cp-toggle');
+      const setCockpit = (open: boolean): void => {
+        panel?.classList.toggle('is-closed', !open);
+        cpBtn.setAttribute('aria-pressed', String(open));
+        placePanel();
+      };
+      const camGrp = h('div', { class: 'hel-cam', attrs: { role: 'group', 'aria-label': '카메라' } }, [...camBtns, cpBtn]);
       stage.append(camGrp);
+      // compact cockpit (<=900px) floats just above the control bar, wherever the bar currently sits
+      function placePanel(): void {
+        if (!panel) return;
+        if (!matchMedia('(max-width: 900px)').matches) {
+          if (panel.style.bottom) panel.style.bottom = '';
+          return;
+        }
+        const sr = stage.getBoundingClientRect();
+        const br = L.controlBar.getBoundingClientRect();
+        const b = `${Math.round(sr.bottom - br.top + 8)}px`;
+        if (panel.style.bottom !== b) panel.style.bottom = b;
+      }
+      setCockpit(!isPhone());
       L.controlBar.append(
         grp('프리셋', presetBtns),
         h('span', { class: 'hel-sep' }),
@@ -378,18 +398,115 @@ export default function create(): Page {
       const tgFrom = new THREE.Vector3();
       const tgTo = new THREE.Vector3();
       let tw = 1;
+      let placeAcc = 0;
+      let mode: 'close' | 'full' = 'close';
+      const bx = new THREE.Box3();
+      const bs = new THREE.Sphere();
+      const vDir = new THREE.Vector3();
+      const vRight = new THREE.Vector3();
+      const vUp = new THREE.Vector3();
+      const vC = new THREE.Vector3();
+      const WUP = new THREE.Vector3(0, 1, 0);
+      // Fit the whole helicopter into the part of the canvas not covered by pad / bars / camera buttons.
+      function fitFull(): void {
+        const hr = L.canvasHost.getBoundingClientRect();
+        const W = hr.width;
+        const Hh = hr.height;
+        if (W < 1 || Hh < 1) return;
+        const rel = (el: HTMLElement): DOMRect | null => (el.offsetParent === null ? null : el.getBoundingClientRect());
+        let x0 = 12;
+        let x1 = W - 12;
+        let y0 = 12;
+        let y1 = Hh - 12;
+        const cp = panel && !matchMedia('(max-width: 900px)').matches ? rel(panel) : null;
+        if (cp) x0 = Math.max(x0, cp.right - hr.left + 12);
+        const br = rel(L.controlBar);
+        if (br) y1 = Math.min(y1, br.top - hr.top - 8);
+        const cr = rel(camGrp);
+        if (cr) y0 = Math.max(y0, cr.bottom - hr.top + 8);
+        const hud = rel(L.canvasHost.parentElement!.querySelector('.hud') as HTMLElement);
+        if (hud && hud.top - hr.top < Hh * 0.3) y0 = Math.max(y0, hud.bottom - hr.top + 8);
+        if (y1 - y0 < 60) y0 = Math.max(0, y1 - 60);
+        const uw = Math.max(60, x1 - x0);
+        const uh = y1 - y0;
+        H.getBounds(bx);
+        bx.getBoundingSphere(bs);
+        vDir.set(CAM.full.pos[0] - CAM.full.target[0], CAM.full.pos[1] - CAM.full.target[1], CAM.full.pos[2] - CAM.full.target[2]).normalize();
+        vRight.crossVectors(WUP, vDir).normalize();
+        vUp.crossVectors(vDir, vRight).normalize();
+        const cam = V.camera;
+        const tv = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) / cam.zoom;
+        const kpx = Hh / 2 / tv; // pixels per unit of (lateral / depth)
+        const rcx = (x0 + x1) / 2 - W / 2;
+        const rcy = Hh / 2 - (y0 + y1) / 2; // positive: usable centre is above canvas centre
+        tgTo.copy(bs.center);
+        let dist = bs.radius * 3;
+        // Fit the 8 bbox corners into the usable rect: iterate distance and target shift (perspective is non-linear).
+        for (let it = 0; it < 10; it++) {
+          let mnX = Infinity;
+          let mxX = -Infinity;
+          let mnY = Infinity;
+          let mxY = -Infinity;
+          for (let i = 0; i < 8; i++) {
+            vC.set(i & 1 ? bx.max.x : bx.min.x, i & 2 ? bx.max.y : bx.min.y, i & 4 ? bx.max.z : bx.min.z).sub(tgTo);
+            const d = Math.max(0.1, dist - vC.dot(vDir));
+            const px = (vC.dot(vRight) / d) * kpx;
+            const py = (vC.dot(vUp) / d) * kpx;
+            if (px < mnX) mnX = px;
+            if (px > mxX) mxX = px;
+            if (py < mnY) mnY = py;
+            if (py > mxY) mxY = py;
+          }
+          const ex = mxX - mnX;
+          const ey = mxY - mnY;
+          dist *= Math.max(ex / uw, ey / uh) / 0.96;
+          // move the projected extents' centre onto the usable rect's centre
+          const wpp = dist / kpx;
+          tgTo.addScaledVector(vRight, ((mnX + mxX) / 2 - rcx) * wpp).addScaledVector(vUp, ((mnY + mxY) / 2 - rcy) * wpp);
+        }
+        camTo.copy(tgTo).addScaledVector(vDir, dist);
+      }
       function flyTo(k: 'close' | 'full'): void {
         camFrom.copy(V.camera.position);
         tgFrom.copy(V.controls.target);
-        camTo.set(CAM[k].pos[0], CAM[k].pos[1], CAM[k].pos[2]);
-        tgTo.set(CAM[k].target[0], CAM[k].target[1], CAM[k].target[2]);
+        mode = k;
+        if (k === 'full') fitFull();
+        else {
+          camTo.set(CAM.close.pos[0], CAM.close.pos[1], CAM.close.pos[2]);
+          tgTo.set(CAM.close.target[0], CAM.close.target[1], CAM.close.target[2]);
+        }
         tw = 0;
         heli?.setView(k);
         camBtns[0].setAttribute('aria-pressed', String(k === 'close'));
         camBtns[1].setAttribute('aria-pressed', String(k === 'full'));
       }
+      // keep the full view fitted when the stage / bars change size
+      let fitTimer = 0;
+      const onStageResize = (): void => {
+        placePanel();
+        if (mode !== 'full') return;
+        V.resize();
+        window.clearTimeout(fitTimer);
+        fitTimer = window.setTimeout(() => {
+          if (mode !== 'full') return;
+          fitFull();
+          if (tw >= 1) {
+            V.camera.position.copy(camTo);
+            V.controls.target.copy(tgTo);
+            V.controls.update();
+          }
+        }, 60);
+      };
+      const stageRO = new ResizeObserver(onStageResize);
+      stageRO.observe(L.canvasHost);
+      stageRO.observe(L.controlBar);
+      cleanups.push(() => {
+        stageRO.disconnect();
+        window.clearTimeout(fitTimer);
+      });
       const cancelTween = (): void => {
         tw = 1;
+        mode = 'close'; // user took over the camera: stop auto-refitting
       };
       V.controls.addEventListener('start', cancelTween);
       cleanups.push(() => V.controls.removeEventListener('start', cancelTween));
@@ -526,6 +643,11 @@ export default function create(): Page {
         inp.u = T.u;
         inp.rotorFrac = fracPct / 100;
 
+        placeAcc += dt;
+        if (placeAcc > 0.2) {
+          placeAcc = 0;
+          placePanel();
+        }
         if (tw < 1) {
           tw = Math.min(1, tw + dt / 1.1);
           const k = easeInOut(tw);

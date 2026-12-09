@@ -32,6 +32,7 @@ export default function create(): Page {
       const lay = layout;
       const v = new Viewer(lay.canvasHost, { fov: 38, grid: true, gridSize: 14 });
       viewer = v;
+      v.scene.fog = new THREE.Fog(0x0d1013, 1.8, 3.6); // fades the far grid so it doesn't read as diagonal stripes
       v.controls.minDistance = 0.15;
       v.controls.maxDistance = 6;
       v.camera.position.set(0.05, 0.42, 1.1);

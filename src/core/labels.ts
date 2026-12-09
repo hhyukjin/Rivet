@@ -64,7 +64,8 @@ export function addLabel(
   sep.style.color = 'var(--muted)';
   const txt = document.createElement('span');
   txt.textContent = text;
-  tag.append(idx, sep, txt);
+  if (index === '') tag.append(txt);
+  else tag.append(idx, sep, txt);
 
   root.append(line, dot, tag);
 

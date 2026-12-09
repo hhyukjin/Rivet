@@ -470,6 +470,7 @@ export class DumpTruck {
   private readonly guideSolid = new THREE.Group();
   private readonly guideMats: THREE.Material[] = [];
   private readonly guideFill: THREE.Mesh;
+  private readonly guideCone: THREE.Mesh;
 
   constructor(x: number, z: number) {
     const g = this.group;
@@ -499,7 +500,7 @@ export class DumpTruck {
     box(g, 0.14, 1.3, bl + 0.2, orange, bx + 0.07, 1.9, bcz);
     box(g, 2.7, 1.7, 0.14, orange, 0, 2.1, bz0 - 0.07);
     box(g, 2.7, 1.1, 0.12, orange, 0, 1.85, bz1 + 0.06);
-    box(g, 2.72, 0.1, 0.2, dark, 0, 2.55, bz0 - 0.07);
+    box(g, 2.82, 0.1, 0.2, dark, 0, 2.55, bz0 - 0.07);
     for (const sx of [-1, 1]) box(g, 0.1, 0.1, bl + 0.3, dark, sx * 1.36, 2.55, bcz);
     // wheels
     for (const wz of [-3.4, 0.7, 2.0]) {
@@ -554,14 +555,14 @@ export class DumpTruck {
 
     // drop-zone guide: dashed accent ring on the bed rim; solid green when the bucket is over the bed.
     // Three concentric loops (0.04 m apart) so the 1 px GL lines read as a ~3 px stroke.
-    const dashMat = new THREE.LineDashedMaterial({ color: 0xff7a1a, dashSize: 0.35, gapSize: 0.2, transparent: true, depthWrite: false });
+    const dashMat = new THREE.LineDashedMaterial({ color: 0x4fc3f7, dashSize: 0.35, gapSize: 0.2, transparent: true, depthWrite: false });
     const solidMat = new THREE.LineBasicMaterial({ color: 0x7bd389, transparent: true, depthWrite: false });
     this.guideMats.push(dashMat, solidMat);
     for (let n = 0; n < 3; n++) {
       const ins = n * 0.04;
       const pts = [
-        new THREE.Vector3(-bx + ins, 2.72, bz0 + ins), new THREE.Vector3(bx - ins, 2.72, bz0 + ins),
-        new THREE.Vector3(bx - ins, 2.72, bz1 - ins), new THREE.Vector3(-bx + ins, 2.72, bz1 - ins),
+        new THREE.Vector3(-bx + ins, 2.82, bz0 + ins), new THREE.Vector3(bx - ins, 2.82, bz0 + ins),
+        new THREE.Vector3(bx - ins, 2.82, bz1 - ins), new THREE.Vector3(-bx + ins, 2.82, bz1 - ins),
       ];
       const geo = new THREE.BufferGeometry().setFromPoints(pts);
       const d = new THREE.LineLoop(geo, dashMat);
@@ -574,8 +575,8 @@ export class DumpTruck {
     }
     // faint tinted lid so the zone reads against the orange bed from the default camera
     this.guideFill = new THREE.Mesh(
-      new THREE.PlaneGeometry(bx * 2, bz1 - bz0).rotateX(-Math.PI / 2).translate(0, 2.7, (bz0 + bz1) / 2),
-      new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }),
+      new THREE.PlaneGeometry(bx * 2, bz1 - bz0).rotateX(-Math.PI / 2).translate(0, 2.8, (bz0 + bz1) / 2),
+      new THREE.MeshBasicMaterial({ color: 0x4fc3f7, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }),
     );
     this.guideFill.renderOrder = 4;
     this.guideFill.visible = false;
@@ -583,6 +584,15 @@ export class DumpTruck {
     this.guideDash.visible = false;
     this.guideSolid.visible = false;
     g.add(this.guideDash, this.guideSolid);
+    // downward cone marker 2.2 m above the bed centre, bobbing while the guide is shown
+    this.guideCone = new THREE.Mesh(
+      new THREE.ConeGeometry(0.35, 0.7).rotateX(Math.PI),
+      new THREE.MeshBasicMaterial({ color: 0x4fc3f7, depthTest: false, transparent: true }),
+    );
+    this.guideCone.position.set(0, 2.7 + 2.2, (bz0 + bz1) / 2);
+    this.guideCone.renderOrder = 6;
+    this.guideCone.visible = false;
+    g.add(this.guideCone);
 
     this.bed.x0 = x - bx;
     this.bed.x1 = x + bx;
@@ -606,8 +616,11 @@ export class DumpTruck {
     for (const m of this.guideMats) m.opacity = op;
     this.guideFill.visible = show;
     const fm = this.guideFill.material as THREE.MeshBasicMaterial;
-    fm.color.set(over ? 0x7bd389 : 0xff7a1a);
-    fm.opacity = op * 0.35;
+    fm.color.set(over ? 0x7bd389 : 0x4fc3f7);
+    fm.opacity = op * 0.5;
+    this.guideCone.visible = show;
+    (this.guideCone.material as THREE.MeshBasicMaterial).color.set(over ? 0x7bd389 : 0x4fc3f7);
+    this.guideCone.position.y = 2.7 + 2.2 + 0.25 * Math.sin(t * Math.PI * 2 * 1.2);
   }
 
   /** Move the whole truck by an offset from its parked spot (collision boxes follow). */

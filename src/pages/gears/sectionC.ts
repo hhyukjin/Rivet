@@ -159,12 +159,16 @@ export async function createSectionC(): Promise<Section> {
 
   // side gears + axles + wheels (each side rotates as one rigid body about +X)
   const axleGeo = new THREE.CylinderGeometry(0.0115, 0.0115, 1, 20).rotateZ(Math.PI / 2);
-  const tireGeo = new THREE.CylinderGeometry(WHEEL_R, WHEEL_R, 0.11, 48).rotateZ(Math.PI / 2);
-  const rimGeo = new THREE.CylinderGeometry(0.115, 0.115, 0.118, 32).rotateZ(Math.PI / 2);
+  const TIRE_R = 0.17; // local radius (the wheel group is scaled by WHEEL_S afterwards)
+  const tireGeo = new THREE.CylinderGeometry(TIRE_R, TIRE_R, 0.11, 48).rotateZ(Math.PI / 2);
+  const rimGeo = new THREE.CylinderGeometry(0.115, 0.115, 0.10, 32).rotateZ(Math.PI / 2);
   const capGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.125, 24).rotateZ(Math.PI / 2);
   const lugGeo = new THREE.CylinderGeometry(0.007, 0.007, 0.012, 8).rotateZ(Math.PI / 2);
   const treadGeo = new THREE.BoxGeometry(0.113, 0.004, 0.035);
-  geos.push(axleGeo, tireGeo, rimGeo, capGeo, lugGeo, treadGeo);
+  const swGeo = new THREE.TorusGeometry(TIRE_R - 0.004, 0.004, 6, 48).rotateY(Math.PI / 2);
+  const swMat = new THREE.MeshStandardMaterial({ color: 0x56616a, roughness: 0.7, metalness: 0.1 });
+  ownMats.push(swMat);
+  geos.push(axleGeo, tireGeo, rimGeo, capGeo, lugGeo, treadGeo, swGeo);
   const orangeMat = new THREE.MeshBasicMaterial({ color: 0xff7a1a });
   ownMats.push(orangeMat);
   const tickGeo = new THREE.BoxGeometry(0.004, 0.03, 0.008);
@@ -197,6 +201,11 @@ export async function createSectionC(): Promise<Section> {
     const cap = new THREE.Mesh(capGeo, mats.dark);
     cap.position.x = sx * 0.004;
     w.add(tire, rim, cap);
+    for (const fx of [0.055, -0.055]) {
+      const sw = new THREE.Mesh(swGeo, swMat);
+      sw.position.x = fx;
+      w.add(sw);
+    }
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
       const lug = new THREE.Mesh(lugGeo, mats.steel);
@@ -226,12 +235,12 @@ export async function createSectionC(): Promise<Section> {
     for (let i = 0; i < 12; i += 1) {
       const a = (i / 12) * Math.PI * 2 + Math.PI / 12;
       const st = new THREE.Mesh(stripeGeo, orangeMat);
-      st.position.set(0, (WHEEL_R + 0.0005) * Math.cos(a), (WHEEL_R + 0.0005) * Math.sin(a));
+      st.position.set(0, (TIRE_R + 0.0005) * Math.cos(a), (TIRE_R + 0.0005) * Math.sin(a));
       st.rotation.x = a;
       w.add(st);
     }
     const tread = new THREE.Mesh(treadGeo, keyMat);
-    tread.position.y = WHEEL_R + 0.001;
+    tread.position.y = TIRE_R + 0.001;
     w.add(tread);
     rot.add(w);
     hl.add(tire, 'wheel', mats.rubber);

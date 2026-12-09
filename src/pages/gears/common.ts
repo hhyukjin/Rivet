@@ -73,7 +73,7 @@ export function makeMats(): Mats {
     hover: reg(
       new THREE.MeshStandardMaterial({ color: 0xf0e0b8, metalness: 0.6, roughness: 0.35, emissive: new THREE.Color(0xffc21a), emissiveIntensity: 0.4 }),
     ),
-    rubber: reg(new THREE.MeshStandardMaterial({ color: 0x1b1f22, metalness: 0.0, roughness: 0.9 })),
+    rubber: reg(new THREE.MeshStandardMaterial({ color: 0x353c42, metalness: 0.0, roughness: 0.8 })),
     dispose: () => list.forEach((m) => m.dispose()),
   };
 }

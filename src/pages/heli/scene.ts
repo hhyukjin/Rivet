@@ -50,6 +50,8 @@ export interface HeliScene {
   onLabelClick(fn: (id: string) => void): void;
   resetYaw(): void;
   setView(m: 'close' | 'full'): void;
+  /** World-space bounds of the helicopter (fuselage, tail, rotor disc). */
+  getBounds(box: THREE.Box3): THREE.Box3;
   dispose(): void;
 }
 
@@ -964,6 +966,10 @@ export function buildHeli(V: Viewer): HeliScene {
     },
     setView(m) {
       viewScaleT = m === 'close' ? 0.35 : 1;
+    },
+    getBounds(box) {
+      pivot.updateWorldMatrix(true, true);
+      return box.setFromObject(pivot);
     },
     resetYaw() {
       yaw = 0;
