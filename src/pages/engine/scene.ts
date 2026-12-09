@@ -309,7 +309,7 @@ export async function buildEngine(viewer: Viewer): Promise<EngineScene> {
   const gPlug = mkEx('plugs', 0, 0.5, 0);
   const gManIn = mkEx('manIn', 0, 0.24, -0.14);
   const gManEx = mkEx('manEx', 0, 0.1, 0.14);
-  const gDrive = mkEx('drive', -0.22, 0.1, 0);
+  const gDrive = mkEx('drive', -0.22, 0, 0);
 
   // ---------- load GLB parts (all with procedural fallbacks)
   const fbPiston = (): THREE.BufferGeometry => {
@@ -895,6 +895,13 @@ export async function buildEngine(viewer: Viewer): Promise<EngineScene> {
     explode = damp(explode, explodeTarget, 5, dt);
     if (Math.abs(explode - explodeTarget) < 0.0005) explode = explodeTarget;
     for (const e of exs) e.g.position.copy(e.off).multiplyScalar(explode);
+    // pulleys follow their own shaft's y/z offset (x offset comes from gDrive); belt can't stretch, so hide it
+    pulleyCrank.position.set(DRIVE_X, gCrank.position.y, gCrank.position.z);
+    pulleyIn.position.set(DRIVE_X, CAM_Y + gCamIn.position.y, -CAM_Z + gCamIn.position.z);
+    pulleyEx.position.set(DRIVE_X, CAM_Y + gCamEx.position.y, CAM_Z + gCamEx.position.z);
+    const beltVis = explode <= 0.05;
+    beltMesh.visible = beltVis;
+    teeth.visible = beltVis;
 
     const th = thetaDeg * DEG;
     const camA = th / 2;
