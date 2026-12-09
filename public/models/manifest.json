@@ -3,7 +3,7 @@
   "parts": {
     "piston": {
       "file": "piston.glb",
-      "triangles": 806,
+      "triangles": 878,
       "bounds": {
         "min": [
           -0.043,
@@ -16,7 +16,7 @@
           0.043
         ]
       },
-      "notes": "Origin = piston pin centre. Crown top at y=+0.035, skirt bottom y=-0.025 (60 mm). Radius 0.043. Pin bore axis = X (r 0.011). 3 ring grooves, 2 valve reliefs on crown."
+      "notes": "Origin = piston pin centre. Crown top at y=+0.035, skirt bottom y=-0.025 (60 mm). Radius 0.043. Pin bore axis = X (r 0.011). 3 ring grooves, 4 flat-bottom valve reliefs on crown (centres x=+-0.02, z=+-0.021, r 18 mm, 1.75 mm deep; match valve positions)."
     },
     "conrod": {
       "file": "conrod.glb",

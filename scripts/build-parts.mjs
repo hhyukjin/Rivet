@@ -123,10 +123,13 @@ parts.piston = { defl: 0.0004, build() {
   const web = box(0, 0.006, 0, 0.072, 0.012, 0.03);
   p = fuse(p, boss, web);
   p = cut(p, cyl('x', 0, 0, 0, 0.011, 0.2));
-  // valve reliefs in crown
-  p = cut(p, cyl('y', 0, top, 0.02, 0.011, 0.006), cyl('y', 0, top, -0.02, 0.011, 0.006));
+  // 4 valve reliefs in crown: one per valve at x=+-0.02, z=+-0.021 (VALVE_DX/VALVE_Z in scene.ts),
+  // r = 17 mm valve head + 1 mm, flat bottom 1.75 mm deep (cylinder centred on crown plane, half above is void)
+  const rel = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) rel.push(cyl('y', sx * 0.02, top, sz * 0.021, 0.018, 0.0035));
+  p = cut(p, ...rel);
   return p;
-}, notes: 'Origin = piston pin centre. Crown top at y=+0.035, skirt bottom y=-0.025 (60 mm). Radius 0.043. Pin bore axis = X (r 0.011). 3 ring grooves, 2 valve reliefs on crown.' };
+}, notes: 'Origin = piston pin centre. Crown top at y=+0.035, skirt bottom y=-0.025 (60 mm). Radius 0.043. Pin bore axis = X (r 0.011). 3 ring grooves, 4 flat-bottom valve reliefs on crown (centres x=+-0.02, z=+-0.021, r 18 mm, 1.75 mm deep; match valve positions).' };
 
 // ---- conrod: big-end centre origin, small end +Y 0.145; thickness along X; bores axis X
 parts.conrod = { defl: 0.0004, build() {
