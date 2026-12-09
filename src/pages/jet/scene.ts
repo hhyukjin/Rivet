@@ -130,8 +130,8 @@ export const CAMS = {
 } as const;
 
 export const PROP_BLADES = 5;
-/** Visual propeller rev/s at 100 % (slow-motion; real ratio is 15:1 from the power turbine). */
-export const PROP_REV = 0.5;
+/** Visual propeller rev/s at 100 % (slow-motion; real ratio is ~14.9:1 from the power turbine; the first sun then spins at that multiple). */
+export const PROP_REV = 0.3;
 /** Visual-only reduction-housing profile [x, r]. */
 const GEAR_PROF: [number, number][] = [[-0.72, 0.0], [-0.7, 0.16], [-0.62, 0.27], [-0.45, 0.305], [-0.2, 0.3], [0.0, 0.265], [0.12, 0.23], [0.26, 0.22]];
 const gearR = (x: number): number => (x <= -0.72 ? 0 : x >= 0.26 ? 0.22 : pw(GEAR_PROF as unknown as Tbl, x, 1));
@@ -245,20 +245,41 @@ function propellerGeo(n: number, r0: number, r1: number): THREE.BufferGeometry {
   return m;
 }
 
-function gearGeo(r: number, teeth: number, w: number): THREE.BufferGeometry {
+/** Two-stage planetary reduction (identical stages): Zr = Zs + 2 Zp, (Zs + Zr) / N integer, ring fixed. */
+const PL_ZS = 14;
+const PL_ZP = 13;
+const PL_ZR = PL_ZS + 2 * PL_ZP; // 40
+const PL_N = 3; // (14 + 40) / 3 = 18
+const PL_M = 0.0118; // module (scene units)
+const PL_W = 0.06; // face width
+/** Carrier speed / sun speed per stage = Zs / (Zs + Zr). */
+const PL_KAPPA = PL_ZS / (PL_ZS + PL_ZR);
+
+/** Toothed spur gear (external) or toothed annulus (internal ring), axis = X, tooth 0 centred on +Y. */
+function planetGearGeo(teeth: number, internal: boolean, ringWall = 0): THREE.BufferGeometry {
+  const m = PL_M;
+  const rp = (teeth * m) / 2;
   const geos: THREE.BufferGeometry[] = [];
-  const disc = new THREE.CylinderGeometry(r, r, w, 28, 1);
-  disc.rotateZ(Math.PI / 2);
-  geos.push(disc);
+  const tw = 0.42 * Math.PI * m;
+  if (!internal) {
+    const body = new THREE.CylinderGeometry(rp - 0.85 * m, rp - 0.85 * m, PL_W, 32, 1);
+    body.rotateZ(Math.PI / 2);
+    geos.push(body);
+  } else {
+    const ri = rp + 0.85 * m;
+    geos.push(lathe([[-PL_W / 2, ri], [-PL_W / 2, ri + ringWall], [PL_W / 2, ri + ringWall], [PL_W / 2, ri], [-PL_W / 2, ri]], 64));
+  }
+  const lo = internal ? rp - 0.75 * m : rp - 0.9 * m;
+  const hi = internal ? rp + 0.9 * m : rp + 0.75 * m;
   for (let i = 0; i < teeth; i++) {
-    const t = new THREE.BoxGeometry(w, r * 0.22, (TAU * r) / teeth / 2);
-    t.translate(0, r + r * 0.07, 0);
+    const t = new THREE.BoxGeometry(PL_W, hi - lo, tw);
+    t.translate(0, (hi + lo) / 2, 0);
     t.rotateX((i / teeth) * TAU);
     geos.push(t);
   }
-  const m = mergeGeometries(geos, false) ?? disc;
-  for (const g of geos) if (g !== m) g.dispose();
-  return m;
+  const g = mergeGeometries(geos, false) ?? geos[0];
+  for (const x of geos) if (x !== g) x.dispose();
+  return g;
 }
 
 // ---------------------------------------------------------------- flow
@@ -618,30 +639,63 @@ export async function buildJet(): Promise<JetModel> {
     gAdd(gNose, mk(lathe(nose), reg('lpc', clipped(titanium({ color: 0x8c96a0 }))), 'lpc', true));
   }
 
-  // ---- reduction gearbox (turboprop)
-  const gearSpin: { obj: THREE.Object3D; k: number; off: number }[] = [];
+  // ---- reduction gearbox (turboprop): two-stage planetary (epicyclic), ring gears fixed, stage-1 carrier -> stage-2 sun, stage-2 carrier = prop shaft
+  interface Stage {
+    sun: THREE.Object3D;
+    carrier: THREE.Object3D;
+    planets: { obj: THREE.Object3D; psi: number }[];
+  }
+  const stages: Stage[] = [];
   {
     const hm = reg('gearbox', clipped(castIron({ color: 0x4a5258, metalness: 0.7, roughness: 0.45 })));
     gAdd(gGear, mk(lathe(GEAR_PROF, 64), hm, 'gearbox', true));
     gGear.lines.push(...cutLine(GEAR_PROF));
     const gm = reg('gearbox', clipped(steel({ color: 0xc9a46a, roughness: 0.35, metalness: 0.85 })));
-    // pitch radii (mid-tooth) are in the ratio 28:9 and the centre distance equals their sum + tip/root clearance, so teeth interleave
-    const bull = mk(gearGeo(0.16, 28, 0.05), gm, 'gearbox', true);
-    bull.position.x = -0.42;
-    gAdd(gGear, bull);
-    gearSpin.push({ obj: bull, k: 1, off: 0 });
-    for (let i = 0; i < 3; i++) {
-      const p = mk(gearGeo(0.0517, 9, 0.05), gm, 'gearbox', true);
-      const phi = Math.PI * (1 + i * 0.5); // polar angle (y-z plane) of this pinion as seen from the bull gear
-      p.position.set(-0.42, 0.241 * Math.cos(phi), 0.241 * Math.sin(phi));
-      gAdd(gGear, p);
-      // external mesh: B = phi + pi - pi/zp - (zb/zp) (A - phi)
-      gearSpin.push({ obj: p, k: -28 / 9, off: phi + Math.PI - Math.PI / 9 + (28 / 9) * phi });
-    }
-    const shaft = new THREE.CylinderGeometry(0.045, 0.045, 0.7, 20);
-    shaft.rotateZ(Math.PI / 2);
-    shaft.translate(-0.55, 0, 0);
-    gAdd(gGear, mk(shaft, reg('gearbox', clipped(titanium({ color: 0xd0d8dd }))), 'gearbox', true));
+    const rm = reg('gearbox', clipped(steel({ color: 0x8e9aa3, roughness: 0.4, metalness: 0.8 })));
+    const tm = reg('gearbox', clipped(titanium({ color: 0xd0d8dd })));
+    const gb = new THREE.Group();
+    pickRoot.add(gb);
+    gAdd(gGear, gb);
+    const sunG = planetGearGeo(PL_ZS, false);
+    const planetG = planetGearGeo(PL_ZP, false);
+    const ringG = planetGearGeo(PL_ZR, true, 1.4 * PL_M);
+    const orbit = ((PL_ZS + PL_ZP) * PL_M) / 2;
+    const cyl = (r: number, x0: number, x1: number, seg = 20): THREE.BufferGeometry => {
+      const c = new THREE.CylinderGeometry(r, r, x1 - x0, seg);
+      c.rotateZ(Math.PI / 2);
+      c.translate((x0 + x1) / 2, 0, 0);
+      return c;
+    };
+    // fixed ring phase so planets (spaced 2pi/N, psi0 = 0) mesh with it: r0 = pi (Zp - 2) / Zr
+    const r0 = (Math.PI * (PL_ZP - 2)) / PL_ZR;
+    const build = (xc: number, carrierX: number): Stage => {
+      const ring = mk(ringG, rm, 'gearbox', true, gb);
+      ring.position.x = xc;
+      ring.rotation.x = r0;
+      const sun = mk(sunG, gm, 'gearbox', true, gb);
+      sun.position.x = xc;
+      const carrier = new THREE.Group();
+      gb.add(carrier);
+      mk(cyl(orbit + 0.026, carrierX - 0.006, carrierX + 0.006, 36), rm, 'gearbox', true, carrier);
+      const planets: Stage['planets'] = [];
+      for (let i = 0; i < PL_N; i++) {
+        const psi = (i / PL_N) * TAU;
+        const p = mk(planetG, gm, 'gearbox', true, carrier);
+        p.position.set(xc, orbit * Math.cos(psi), orbit * Math.sin(psi));
+        planets.push({ obj: p, psi });
+        const pin = mk(cyl(0.012, carrierX, xc + PL_W / 2 + 0.004, 10), tm, 'gearbox', true, carrier);
+        pin.position.set(0, orbit * Math.cos(psi), orbit * Math.sin(psi));
+      }
+      const st: Stage = { sun, carrier, planets };
+      stages.push(st);
+      return st;
+    };
+    const s2 = build(-0.5, -0.552); // output stage (towards the propeller)
+    const s1 = build(-0.33, -0.372); // input stage (first in stages[] order is s2; update walks sun-2 -> sun-1)
+    // carrier 1 -> sun 2 sleeve (rotates with carrier 1), input shaft from the free turbine into sun 1, prop shaft on carrier 2
+    mk(cyl(0.035, -0.47, -0.372, 20), tm, 'gearbox', true, s1.carrier);
+    mk(cyl(0.032, -0.3, 0.14, 20), tm, 'gearbox', true, s1.sun);
+    mk(cyl(0.045, -0.78, -0.552, 24), tm, 'gearbox', true, s2.carrier);
   }
 
   // ---- propeller
@@ -1026,7 +1080,16 @@ export async function buildJet(): Promise<JetModel> {
     for (const s of spin1) s.pivot.rotation.x = a1v + s.phase;
     for (const s of spin2) s.pivot.rotation.x = a2 + s.phase;
     propPivot.rotation.x = ap;
-    for (const gs of gearSpin) gs.obj.rotation.x = ap * gs.k + gs.off;
+    // stages[0] = output stage (carrier = prop shaft, angle ap); its sun turns with carrier 1; sun 1 is the turbine input
+    let thS = ap / PL_KAPPA;
+    for (const st of stages) {
+      const thC = thS * PL_KAPPA;
+      st.sun.rotation.x = thS;
+      st.carrier.rotation.x = thC;
+      const A = thS - thC; // sun relative to carrier
+      for (const p of st.planets) p.obj.rotation.x = p.psi + Math.PI - Math.PI / PL_ZP - (PL_ZS / PL_ZP) * (A - p.psi);
+      thS /= PL_KAPPA;
+    }
 
     // highlight + heat glow
     const pulse = 0.5 + 0.5 * Math.sin(t * 5);

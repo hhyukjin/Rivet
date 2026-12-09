@@ -3,10 +3,12 @@ import { clamp, clamp01, damp, easeInOut } from '../../core/math';
 export type RunState = 'off' | 'starting' | 'running' | 'stopping';
 export type EngineType = 'turbojet' | 'turbofan' | 'turboprop';
 
-/** Max prop rpm (turboprop, at 100 % N1 equivalent). */
-export const PROP_RPM_MAX = 1200;
-/** Reduction-gearbox ratio (power turbine : propeller). */
-export const GEAR_RATIO = 15;
+/** Free power turbine rpm at 100 %. */
+export const TURBINE_RPM_MAX = 18000;
+/** Reduction-gearbox ratio (power turbine : propeller): two identical planetary stages, (1 + 40/14)^2 = (54/14)^2 (Zs 14, Zr 40). */
+export const GEAR_RATIO = (54 / 14) ** 2;
+/** Max prop rpm (turboprop, at 100 % N1 equivalent) = turbine rpm / actual gear ratio (~1,210). */
+export const PROP_RPM_MAX = TURBINE_RPM_MAX / GEAR_RATIO;
 /** Per-type full-power thrust (kN) incl. afterburner for the turbojet. */
 export const MAX_THRUST: Record<EngineType, number> = { turbojet: 55, turbofan: 130, turboprop: 42 };
 
