@@ -6,6 +6,7 @@ import { MachineSound } from '../../core/machineAudio';
 import { Viewer } from '../../core/Viewer';
 import { clamp, damp } from '../../core/math';
 import { createLayout, hudTag } from '../../ui/layout';
+import { quiz } from '../../ui/quiz';
 import { card, h, segmented, button, iconButton, icons, toggle } from '../../ui/controls';
 import { barGauge } from '../../ui/gauge';
 import { Terrain } from './terrain';
@@ -15,7 +16,7 @@ import { createJoystick, InputController } from './input';
 import {
   Pose, GEO, LIM, RATE, MAX_LOAD, VMAX, LIFT_STROKE, TILT_STROKE, lenSteer, tiltLever, turnRadii, type TurnRadii,
 } from './kinematics';
-import { PARTS, CONTROL_ROWS, KEY_ROWS, MISSION, VPATTERN, ARTIC_TEXT, ZBAR_STEPS, FACTS } from './content';
+import { QUIZ, PARTS, CONTROL_ROWS, KEY_ROWS, MISSION, VPATTERN, ARTIC_TEXT, ZBAR_STEPS, FACTS } from './content';
 
 type CamMode = 'orbit' | 'follow' | 'cab';
 
@@ -306,7 +307,11 @@ export default function create(): Page {
     }
     for (const f of FACTS) partsCard.body.append(h('div', { class: 'fact', text: f }));
 
-    lay.rail.append(mCard.el, aCard.el, zCard.el, vCard.el, partsCard.el);
+    const quizCard = card('확인 퀴즈', '06');
+    const quizCtl = quiz(QUIZ, { title: '개념 확인' });
+    quizCard.body.append(quizCtl.el);
+    cleanups.push(() => quizCtl.dispose());
+    lay.rail.append(mCard.el, aCard.el, zCard.el, vCard.el, partsCard.el, quizCard.el);
 
     // ------------------------------------------------------------------ camera
     function placeOrbitCamera(): void {

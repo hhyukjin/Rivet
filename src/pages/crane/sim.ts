@@ -38,6 +38,8 @@ export const MAST_HW = 1.3;
 /** Slewing: ~1 rpm; trolley and hoist slightly sped up for playability. */
 const SLEW_MAX = 0.1;
 const SLEW_ACC = 0.03;
+/** Slew inertia of jib + counterweight + trolley about the axis (t*m^2): jib ~8 t at ~20 m (3200) + 18.2 t CW at 11 m (2200) + trolley/top ~600. */
+const SLEW_I0 = 6000;
 const TROLLEY_MAX = 1.6;
 const TROLLEY_ACC = 0.6;
 const HOIST_MAX = 1.6;
@@ -134,6 +136,8 @@ export class CraneSim {
   r = 12;
   L = 12;
   wSlew = 0;
+  /** I0 / (I0 + m*r^2): 1 = empty, smaller = heavier / farther load (slower slew acceleration). */
+  slewInertiaRatio = 1;
   wTrol = 0;
   wHoist = 0;
   readonly T = new THREE.Vector3();
@@ -322,7 +326,8 @@ export class CraneSim {
     const tHoist = -cmdH * HOIST_MAX * fine * loadK; // L grows when lowering
     for (let s = 0; s < n; s++) {
       this.time += h;
-      this.wSlew = CraneSim.ramp(this.wSlew, tSlew, SLEW_ACC, h);
+      this.slewInertiaRatio = SLEW_I0 / (SLEW_I0 + mass * this.r * this.r);
+      this.wSlew = CraneSim.ramp(this.wSlew, tSlew, SLEW_ACC * this.slewInertiaRatio, h);
       this.wTrol = CraneSim.ramp(this.wTrol, tTrol, TROLLEY_ACC, h);
       this.wHoist = CraneSim.ramp(this.wHoist, tHoist, HOIST_ACC, h);
       this.theta += this.wSlew * h;

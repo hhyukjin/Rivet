@@ -6,6 +6,7 @@ import { MachineSound } from '../../core/machineAudio';
 import { Viewer } from '../../core/Viewer';
 import { clamp, damp } from '../../core/math';
 import { createLayout, hudTag } from '../../ui/layout';
+import { quiz } from '../../ui/quiz';
 import { card, h, segmented, toggle, button, iconButton, icons } from '../../ui/controls';
 import { barGauge, circularGauge } from '../../ui/gauge';
 import { MiniChart } from '../../ui/chart';
@@ -14,7 +15,7 @@ import { createJoystick, InputController } from './input';
 import {
   CraneSim, Load, ratedLoad, MAST_H, R_MIN, R_MAX, CW_MASS, CW_ARM, CW_MOMENT, LAND_LIMIT, LOAD_SPECS, COUNTER_LEN, ZONE, BUILDING,
 } from './sim';
-import { PARTS, KEY_ROWS, MISSION, SWING_TIP, LMI_NOTES, FACTS } from './content';
+import { QUIZ, PARTS, KEY_ROWS, MISSION, SWING_TIP, LMI_NOTES, FACTS } from './content';
 
 type CamMode = 'orbit' | 'cab' | 'hook';
 
@@ -264,7 +265,11 @@ export default function create(): Page {
     for (const s of LMI_NOTES) nCard.body.append(h('p', { text: s }));
     for (const f of FACTS) nCard.body.append(h('div', { class: 'fact', text: f }));
 
-    lay.rail.append(mCard.el, lCard.el, sCard.el, tCard.el, pCard.el, nCard.el);
+    const quizCard = card('확인 퀴즈', '07');
+    const quizCtl = quiz(QUIZ, { title: '개념 확인' });
+    quizCard.body.append(quizCtl.el);
+    cleanups.push(() => quizCtl.dispose());
+    lay.rail.append(mCard.el, lCard.el, sCard.el, tCard.el, pCard.el, nCard.el, quizCard.el);
 
     // ------------------------------------------------------------------ camera
     const eye = new THREE.Vector3();

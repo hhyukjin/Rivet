@@ -6,6 +6,7 @@ import { MachineSound } from '../../core/machineAudio';
 import { Viewer } from '../../core/Viewer';
 import { clamp, damp } from '../../core/math';
 import { createLayout, hudTag } from '../../ui/layout';
+import { quiz } from '../../ui/quiz';
 import { card, h, segmented, slider, button, iconButton, icons } from '../../ui/controls';
 import { barGauge, circularGauge } from '../../ui/gauge';
 import { Terrain } from './terrain';
@@ -16,7 +17,7 @@ import {
   Pose, LIM, RATE, MAX_LOAD, SOIL_DENSITY, CYL, STROKE, RELIEF_BAR, RPM_MIN, RPM_MAX, SWING_LPM, TRAVEL_LPM,
   pumpFlow, cylFlow, dLboom, dLarm, dLbucket, computeLoads, newLoad, newFlow, areaHead, areaRod,
 } from './hydraulics';
-import { PARTS, HYDRO_STEPS, ISO_ROWS, ISO_NOTE, KEY_ROWS, MISSION, FACTS } from './content';
+import { QUIZ, PARTS, HYDRO_STEPS, ISO_ROWS, ISO_NOTE, KEY_ROWS, MISSION, FACTS } from './content';
 
 type CamMode = 'orbit' | 'follow' | 'cab';
 
@@ -327,7 +328,11 @@ export default function create(): Page {
     for (const s of HYDRO_STEPS) hyCard.body.append(h('h3', { class: 'exc-h3', text: s.title }), h('p', { text: s.body }));
     hyCard.body.append(h('div', { class: 'fact', text: FACTS[0] }), h('div', { class: 'fact', text: FACTS[1] }), h('div', { class: 'fact', text: FACTS[2] }));
 
-    lay.rail.append(mCard.el, pCard.el, hcCard.el, cCard.el, pasCard.el, isoCard.el, partsCard.el, hyCard.el);
+    const quizCard = card('확인 퀴즈', '09');
+    const quizCtl = quiz(QUIZ, { title: '개념 확인' });
+    quizCard.body.append(quizCtl.el);
+    cleanups.push(() => quizCtl.dispose());
+    lay.rail.append(mCard.el, pCard.el, hcCard.el, cCard.el, pasCard.el, isoCard.el, partsCard.el, hyCard.el, quizCard.el);
 
     // ------------------------------------------------------------------ camera
     function placeOrbitCamera(): void {
