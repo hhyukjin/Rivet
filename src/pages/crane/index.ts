@@ -7,6 +7,7 @@ import { Viewer } from '../../core/Viewer';
 import { clamp, damp } from '../../core/math';
 import { createLayout, hudTag } from '../../ui/layout';
 import { quiz } from '../../ui/quiz';
+import { experiments } from '../../ui/experiments';
 import { card, h, segmented, toggle, button, iconButton, icons } from '../../ui/controls';
 import { barGauge, circularGauge } from '../../ui/gauge';
 import { MiniChart } from '../../ui/chart';
@@ -268,11 +269,57 @@ export default function create(): Page {
     for (const s of LMI_NOTES) nCard.body.append(h('p', { text: s }));
     for (const f of FACTS) nCard.body.append(h('div', { class: 'fact', text: f }));
 
-    const quizCard = card('확인 퀴즈', '07');
+    // experiments (R16-12): measured from the live sim
+    const expS = { run: false, kind: '', t: 0, prevW: 0, empty: NaN, emptyK: 1, heavy: NaN, heavyK: 1 };
+    const expL = { r: 0, util: 0, load: 0, rated: 0, name: '' };
+    const checkSlew = (axSlew: number, dt: number): void => {
+      const w = Math.abs(sim.wSlew);
+      const att = sim.attachedLoad;
+      const kind = att === null ? 'empty' : att.spec.id === 'container' ? 'heavy' : '';
+      if (Math.abs(sim.r - 30) > 3 || !kind || (expS.run && (kind !== expS.kind || Math.abs(axSlew) < 0.02))) {
+        expS.run = false;
+      } else if (!expS.run) {
+        if (w <= 0.002 && Math.abs(axSlew) > 0.02) { expS.run = true; expS.kind = kind; expS.t = 0; } // timing starts from rest
+      } else {
+        expS.t += dt;
+        if (Math.abs(axSlew) >= 0.9 && Math.abs(w - expS.prevW) < 1e-7 && w > 0.01) {
+          if (kind === 'empty') { expS.empty = expS.t; expS.emptyK = sim.slewInertiaRatio; }
+          else { expS.heavy = expS.t; expS.heavyK = sim.slewInertiaRatio; }
+          expS.run = false;
+        }
+      }
+      expS.prevW = w;
+    };
+    const exps = experiments([
+      {
+        id: 'slew-inertia',
+        title: '① 짐이 무거우면 선회가 얼마나 늦게 최고속에 도달할까?',
+        hint: '반경 약 30 m에서 선회 레버(Q/E)를 끝까지 당겨 정지 상태에서 최고속까지 걸리는 시간을 재세요. 빈 후크와 컨테이너(4.5 t)를 건 상태, 두 번 해야 합니다.',
+        check: () => Number.isFinite(expS.empty) && Number.isFinite(expS.heavy),
+        result: () => `빈 후크 ${expS.empty.toFixed(1)} s (가속 ×${expS.emptyK.toFixed(2)}) → 컨테이너 ${expS.heavy.toFixed(1)} s (가속 ×${expS.heavyK.toFixed(2)}), ${(expS.heavy / expS.empty).toFixed(1)}배 느림`,
+      },
+      {
+        id: 'lmi-warn',
+        title: '② 컨테이너를 걸고 LMI 90% 경고가 뜰 때까지 트롤리를 내보면?',
+        hint: '컨테이너를 후크에 걸고 트롤리를 바깥으로(W) 내보내 LMI 경고(주황)가 뜨는 반경을 읽으세요. 바닥 링의 색이 바뀌는 지점과 같습니다.',
+        check: () => {
+          const att = sim.attachedLoad;
+          if (!att || att.spec.id !== 'container' || sim.lmi.level < 1) return false;
+          expL.r = sim.lmi.radius; expL.util = sim.lmi.util; expL.load = sim.lmi.load; expL.rated = sim.lmi.rated; expL.name = att.spec.name;
+          return true;
+        },
+        result: () => `${expL.name} ${expL.load.toFixed(1)} t: 반경 ${expL.r.toFixed(1)} m에서 LMI ${(expL.util * 100).toFixed(0)}% 경고 (정격 ${expL.rated.toFixed(1)} t, 허용 반경 ${(203.57 / (expL.load + 1.571)).toFixed(1)} m)`,
+      },
+    ], 'crane');
+    cleanups.push(() => exps.dispose());
+    const expCard = card('실험해 보기', '07');
+    expCard.body.append(exps.el);
+
+    const quizCard = card('확인 퀴즈', '08');
     const quizCtl = quiz(QUIZ, { title: '개념 확인' });
     quizCard.body.append(quizCtl.el);
     cleanups.push(() => quizCtl.dispose());
-    lay.rail.append(mCard.el, lCard.el, sCard.el, tCard.el, pCard.el, nCard.el, quizCard.el);
+    lay.rail.append(mCard.el, lCard.el, sCard.el, tCard.el, pCard.el, nCard.el, expCard.el, quizCard.el);
 
     // ------------------------------------------------------------------ camera
     const eye = new THREE.Vector3();
@@ -407,7 +454,9 @@ export default function create(): Page {
       if (!S.started && !S.done && inp.active) S.started = true;
       if (S.started && !S.done) S.timer += dt;
       const a = inp.axes;
-      sim.step(dt, a, inp.fine);
+      if (dt > 0) sim.step(dt, a, inp.fine); // dt = 0 on the very first frame would make the hook velocity 0/0 = NaN
+      checkSlew(a.slew, dt);
+      exps.update();
       snd.v?.update(dt, {
         rpm01: clamp(0.2 + 0.5 * Math.max(Math.abs(a.slew), Math.abs(a.trolley), Math.abs(a.hoist)), 0, 1),
         flow01: Math.max(Math.abs(a.slew), Math.abs(a.trolley)) * 0.6,

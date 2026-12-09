@@ -171,6 +171,23 @@ export default function create(): Page {
       const tag = hudTag('섹션', 'A · 기어비');
       lay.hud.append(tag.el);
       const TAGS: Record<Id, string> = { ratio: 'A · 기어비', box: 'B · 5단 변속기', diff: 'C · 차동기어' };
+      // phones: the HUD tag doubles as a chip that cycles A -> B -> C without opening the bottom sheet
+      tag.el.classList.add('hud-tag-cycle');
+      tag.el.setAttribute('role', 'button');
+      tag.el.setAttribute('tabindex', '0');
+      tag.el.setAttribute('aria-label', '섹션 바꾸기');
+      const cycleSection = (): void => {
+        if (!isPhone()) return;
+        const order: Id[] = ['ratio', 'box', 'diff'];
+        switchTo(byId[order[(order.indexOf(cur.id) + 1) % order.length]]);
+      };
+      tag.el.addEventListener('click', cycleSection);
+      tag.el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          cycleSection();
+        }
+      });
 
       // ------------------------------------------------ control bar
       const playBtn = iconButton({

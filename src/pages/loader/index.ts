@@ -7,6 +7,7 @@ import { Viewer } from '../../core/Viewer';
 import { clamp, damp } from '../../core/math';
 import { createLayout, hudTag } from '../../ui/layout';
 import { quiz } from '../../ui/quiz';
+import { experiments } from '../../ui/experiments';
 import { card, h, segmented, button, iconButton, icons, toggle } from '../../ui/controls';
 import { barGauge } from '../../ui/gauge';
 import { MiniChart } from '../../ui/chart';
@@ -344,11 +345,57 @@ export default function create(): Page {
     }
     for (const f of FACTS) partsCard.body.append(h('div', { class: 'fact', text: f }));
 
-    const quizCard = card('확인 퀴즈', '06');
+    // experiments (R16-12): measured from the live pose
+    const expZ = { armed: false, lc0: 0, ab0: 0, ab1: 0, th1: 0 };
+    const expR = { r: 0, outer: 0, bucket: 0, g: 0 };
+    const exps = experiments([
+      {
+        id: 'zbar-tilt',
+        title: '① 틸트를 건드리지 않고 붐만 끝까지 올리면 버킷 각은?',
+        hint: '붐을 맨 아래로 내린 뒤(틸트 레버는 그대로) 맨 위까지 올려 보세요. 틸트 실린더 길이가 고정이면 Z-bar가 버킷 각을 얼마나 바꾸는지 위 곡선과 비교됩니다.',
+        check: () => {
+          const th = pose.th;
+          if (th <= LIM.th.min + 1 * (Math.PI / 180)) {
+            expZ.armed = true;
+            expZ.lc0 = pose.lc;
+            expZ.ab0 = pose.ab;
+          } else if (expZ.armed && Math.abs(pose.lc - expZ.lc0) > 0.004) expZ.armed = false;
+          if (expZ.armed && th >= LIM.th.max - 1 * (Math.PI / 180)) {
+            expZ.ab1 = pose.ab;
+            expZ.th1 = th;
+            return true;
+          }
+          return false;
+        },
+        result: () => {
+          const a0 = expZ.ab0 * DEG;
+          const a1 = expZ.ab1 * DEG;
+          return `틸트 실린더 ${(expZ.lc0 * 1000).toFixed(0)} mm 고정: 버킷 ${a0.toFixed(1)}° → ${a1.toFixed(1)}° (${a1 - a0 >= 0 ? '+' : ''}${(a1 - a0).toFixed(1)}° ${a1 - a0 > 0 ? '롤백' : '덤프'}, 붐 ${LIM.th.min * DEG | 0}° → ${(expZ.th1 * DEG).toFixed(0)}°)`;
+        },
+      },
+      {
+        id: 'steer-radius',
+        title: '② 최대 조향(±40°)에서 회전 반경은?',
+        hint: '차를 정지한 채로도 되고, 천천히 굴리며 A/D(조향)를 끝까지 유지하세요. 조향 카드의 반경을 읽습니다.',
+        check: () => {
+          if (Math.abs(S.gamma) < LIM.steer * 0.985) return false;
+          turnRadii(S.gamma, pose.tipF - GEO.Lf, radii);
+          expR.g = Math.abs(S.gamma) * DEG;
+          expR.r = radii.axle; expR.outer = radii.outer; expR.bucket = radii.bucket;
+          return Number.isFinite(expR.r);
+        },
+        result: () => `조향 ${expR.g.toFixed(0)}°: 회전 반경 ${expR.r.toFixed(2)} m (바깥 바퀴 ${expR.outer.toFixed(2)} m, 버킷 ${expR.bucket.toFixed(2)} m)`,
+      },
+    ], 'loader');
+    cleanups.push(() => exps.dispose());
+    const expCard = card('실험해 보기', '06');
+    expCard.body.append(exps.el);
+
+    const quizCard = card('확인 퀴즈', '07');
     const quizCtl = quiz(QUIZ, { title: '개념 확인' });
     quizCard.body.append(quizCtl.el);
     cleanups.push(() => quizCtl.dispose());
-    lay.rail.append(mCard.el, aCard.el, zCard.el, vCard.el, partsCard.el, quizCard.el);
+    lay.rail.append(mCard.el, aCard.el, zCard.el, vCard.el, partsCard.el, expCard.el, quizCard.el);
 
     // ------------------------------------------------------------------ camera
     function placeOrbitCamera(): void {
@@ -809,6 +856,7 @@ export default function create(): Page {
 
       updateCamera(dt);
 
+      exps.update();
       S.uiT += dt;
       if (S.uiT > 0.08) {
         S.uiT = 0;

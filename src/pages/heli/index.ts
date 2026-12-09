@@ -350,10 +350,13 @@ export default function create(): Page {
         h('div', { class: 'hel-group', attrs: { role: 'group', 'aria-label': label } }, kids);
       const cpBtn = button('조종', () => setCockpit(panel?.classList.contains('is-closed') ?? false));
       cpBtn.classList.add('btn-sm', 'hel-cp-toggle');
+      let onCockpitToggle: (() => void) | null = null;
       const setCockpit = (open: boolean): void => {
         panel?.classList.toggle('is-closed', !open);
         cpBtn.setAttribute('aria-pressed', String(open));
         placePanel();
+        // compact layout: re-frame the close-up so the open panel doesn't cover the swashplate
+        if (matchMedia('(max-width: 900px)').matches) onCockpitToggle?.();
       };
       const camGrp = h('div', { class: 'hel-cam', attrs: { role: 'group', 'aria-label': '카메라' } }, [...camBtns, cpBtn]);
       stage.append(camGrp);
@@ -466,6 +469,23 @@ export default function create(): Page {
         }
         camTo.copy(tgTo).addScaledVector(vDir, dist);
       }
+      // Compact + cockpit open: move the close-up down in world space so the subject sits above the panel.
+      function closeShift(): void {
+        if (!panel || panel.classList.contains('is-closed') || !matchMedia('(max-width: 900px)').matches) return;
+        const hr = L.canvasHost.getBoundingClientRect();
+        const pr = panel.getBoundingClientRect();
+        if (hr.height < 1 || panel.offsetParent === null) return;
+        const covered = Math.max(0, hr.bottom - pr.top);
+        const dir = vDir.copy(camTo).sub(tgTo);
+        const dist = dir.length();
+        dir.normalize();
+        vRight.crossVectors(WUP, dir).normalize();
+        vUp.crossVectors(dir, vRight).normalize();
+        const tv = Math.tan(THREE.MathUtils.degToRad(V.camera.fov) / 2) / V.camera.zoom;
+        const shift = (covered / 2) * (dist * tv) / (hr.height / 2);
+        camTo.addScaledVector(vUp, -shift);
+        tgTo.addScaledVector(vUp, -shift);
+      }
       function flyTo(k: 'close' | 'full'): void {
         camFrom.copy(V.camera.position);
         tgFrom.copy(V.controls.target);
@@ -474,12 +494,16 @@ export default function create(): Page {
         else {
           camTo.set(CAM.close.pos[0], CAM.close.pos[1], CAM.close.pos[2]);
           tgTo.set(CAM.close.target[0], CAM.close.target[1], CAM.close.target[2]);
+          closeShift();
         }
         tw = 0;
         heli?.setView(k);
         camBtns[0].setAttribute('aria-pressed', String(k === 'close'));
         camBtns[1].setAttribute('aria-pressed', String(k === 'full'));
       }
+      onCockpitToggle = () => {
+        if (mode === 'close') flyTo('close');
+      };
       // keep the full view fitted when the stage / bars change size
       let fitTimer = 0;
       const onStageResize = (): void => {

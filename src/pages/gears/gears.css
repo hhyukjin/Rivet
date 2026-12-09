@@ -40,3 +40,9 @@
 .gx-dot-blue { background: #4fc3f7; }
 .gx-dot-orange { background: var(--accent); }
 .gx-row.gx-nowrap .gx-val { white-space: nowrap; }
+
+/* R16-14: phone-only tappable section chip */
+@media (max-width: 600px) {
+  .hud-tag.hud-tag-cycle { cursor: pointer; border-color: var(--accent); }
+  .hud-tag.hud-tag-cycle::after { content: '▸'; color: var(--accent); margin-left: 6px; }
+}

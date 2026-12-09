@@ -7,6 +7,7 @@ import { Viewer } from '../../core/Viewer';
 import { clamp, damp } from '../../core/math';
 import { createLayout, hudTag } from '../../ui/layout';
 import { quiz } from '../../ui/quiz';
+import { experiments } from '../../ui/experiments';
 import { card, h, segmented, slider, button, iconButton, icons, toggle } from '../../ui/controls';
 import { barGauge, circularGauge } from '../../ui/gauge';
 import { Terrain } from './terrain';
@@ -332,11 +333,38 @@ export default function create(): Page {
     for (const s of HYDRO_STEPS) hyCard.body.append(h('h3', { class: 'exc-h3', text: s.title }), h('p', { text: s.body }));
     hyCard.body.append(h('div', { class: 'fact', text: FACTS[0] }), h('div', { class: 'fact', text: FACTS[1] }), h('div', { class: 'fact', text: FACTS[2] }));
 
-    const quizCard = card('확인 퀴즈', '09');
+    // experiments (R16-12): measured from the live flow-sharing state
+    const expMeas = { v1000: NaN, v1800: NaN, boomOnlyT: 0, comboT: 0, comboScale: 1, comboDemand: 0, comboPump: 0 };
+    const exps = experiments([
+      {
+        id: 'rpm-boom',
+        title: '① 엔진 회전수가 붐 속도를 바꿀까?',
+        hint: '엔진을 약 1000 rpm과 1800 rpm으로 맞추고(슬라이더), 각각 붐만 올려 보세요(I 키, 0.5초 이상). 붐 실린더 속도를 mm/s로 잽니다.',
+        check: () => Number.isFinite(expMeas.v1000) && Number.isFinite(expMeas.v1800),
+        result: () => {
+          const lo = expMeas.v1000;
+          const hi = expMeas.v1800;
+          const same = Math.abs(hi - lo) < 2;
+          return `1800 rpm ${hi.toFixed(0)} mm/s → 1000 rpm ${lo.toFixed(0)} mm/s` + (same ? ' (같음: 붐 하나는 유량이 남아 속도가 같다. 레버를 겹쳐 보자)' : ` (${((lo / hi) * 100).toFixed(0)}%: 펌프 유량이 모자라 느려짐)`);
+        },
+      },
+      {
+        id: 'flow-share',
+        title: '② 붐과 선회를 동시에 쓰면 유량은 어떻게 나뉠까?',
+        hint: '붐(I)과 선회(Q/E)를 1초 이상 함께 조작하세요. 엔진을 낮추면 FLOW 분배가 더 잘 보입니다.',
+        check: () => expMeas.comboT >= 1,
+        result: () => `붐+선회 ${expMeas.comboDemand.toFixed(0)} L/min 요구 vs 펌프 ${expMeas.comboPump.toFixed(0)} L/min → FLOW ${Math.round(expMeas.comboScale * 100)}%` + (expMeas.comboScale < 0.999 ? ' (모든 동작이 같은 비율로 느려짐)' : ' (유량 충분, 분배 없음)'),
+      },
+    ], 'excavator');
+    cleanups.push(() => exps.dispose());
+    const expCard = card('실험해 보기', '09');
+    expCard.body.append(exps.el);
+
+    const quizCard = card('확인 퀴즈', '10');
     const quizCtl = quiz(QUIZ, { title: '개념 확인' });
     quizCard.body.append(quizCtl.el);
     cleanups.push(() => quizCtl.dispose());
-    lay.rail.append(mCard.el, pCard.el, hcCard.el, cCard.el, pasCard.el, isoCard.el, partsCard.el, hyCard.el, quizCard.el);
+    lay.rail.append(mCard.el, pCard.el, hcCard.el, cCard.el, pasCard.el, isoCard.el, partsCard.el, hyCard.el, expCard.el, quizCard.el);
 
     // ------------------------------------------------------------------ camera
     function placeOrbitCamera(): void {
@@ -551,6 +579,20 @@ export default function create(): Page {
       pose.ta = clamp(pose.ta + ua * RATE.arm * k * dt, LIM.arm.min, LIM.arm.max);
       pose.tk = clamp(pose.tk + uk * bkRate * k * dt, LIM.bucket.min, LIM.bucket.max);
       S.rateBoom = ub * RATE.boom * k;
+      {
+        const only = ub > 0.5 && flow.boom > 0 && flow.demand - flow.boom < 1;
+        expMeas.boomOnlyT = only ? expMeas.boomOnlyT + dt : 0;
+        if (only && expMeas.boomOnlyT > 0.5) {
+          const vr = Math.abs(dLboom(pose.th) * ub * RATE.boom * k) * 1000;
+          if (Math.abs(S.rpm - 1000) <= 100) expMeas.v1000 = vr;
+          else if (Math.abs(S.rpm - 1800) <= 100) expMeas.v1800 = vr;
+        }
+        if (Math.abs(ub) > 0.5 && flow.swing > 0.3 * SWING_LPM) {
+          expMeas.comboT += dt;
+          expMeas.comboScale = flow.scale; expMeas.comboDemand = flow.demand; expMeas.comboPump = flow.pump;
+        } else expMeas.comboT = 0;
+        exps.update();
+      }
       S.rateArm = ua * RATE.arm * k;
       S.rateBucket = uk * bkRate * k;
       S.swing += a.swing * RATE.swing * k * dt;

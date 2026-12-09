@@ -96,3 +96,12 @@
 .part-fact b { display: block; margin-bottom: 2px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.12em; color: var(--accent); }
 .hel-cam { position: absolute; top: 12px; right: 12px; z-index: 5; display: flex; gap: 6px; padding: 5px; background: rgba(20, 26, 30, 0.88); border: 1px solid var(--line-strong); border-radius: var(--radius); backdrop-filter: blur(8px); }
 @media (max-width: 600px) { .hel-cam { top: 134px; right: 10px; } .hel-cam .btn { height: 30px; padding: 0 8px; font-size: 12px; } }
+
+/* R16-13: compact phone control bar (target <=140px) */
+@media (max-width: 600px) {
+  .page .control-bar { gap: 6px 10px; padding: 6px 10px; }
+  .control-bar .hel-group { gap: 6px; }
+  .control-bar .btn-sm { height: 30px; min-height: 0; padding-inline: 8px; font-size: 12.5px; }
+  .control-bar .field { gap: 2px; }
+  .control-bar .segmented button { min-height: 28px; padding-block: 3px; }
+}
