@@ -218,7 +218,7 @@ function fadeMaterials(root: THREE.Object3D): { mat: THREE.Material; base: numbe
 const HERO_SCENES = [
   { cap: '01 · PISTON / CRANK', a: 'Ø86 · STROKE 86 mm', b: 'r = 43 mm · l = 145 mm' },
   { cap: '02 · FAN STAGE', a: 'FAN Ø 1.8 m · 22 BLADES', b: 'N1 ≈ 3 000 rpm' },
-  { cap: '04 · SPUR GEARS', a: 'Z1 = 20 · Z2 = 14', b: 'RATIO 1 : 1.43' },
+  { cap: '04 · SPUR GEARS', a: 'Z1 = 20 · Z2 = 14', b: 'i = Z2/Z1 = 0.70 (INPUT 20T)' },
 ];
 const HERO_CYCLE_S = 6;
 const HERO_FADE_S = 1.0;

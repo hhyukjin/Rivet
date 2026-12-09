@@ -17,7 +17,7 @@ const Z_IN = 20;
 const Z_CI = 32;
 const BASE = Z_CI / Z_IN;
 const R_SHAFT = 0.012;
-const SLIDE = 0.01;
+const SLIDE = 0.008; // sleeve stops flush at the gear face (0.01 pushed it 2 mm into the gear body)
 // reverse: tooth sum 46 < 52 -> tip circles keep a gap; the idler bridges it
 const Z_RC = 13;
 const Z_RO = 33;
@@ -476,7 +476,7 @@ export function createSectionB(): Section {
       // power flow
       flowS += Math.abs(wIn) * dt * 2.2;
       if (pathLen > 0) {
-        const n = ap ? FLOW_N : 28;
+        const n = ap || sel === '4' ? FLOW_N : 28;
         const spacing = pathLen / FLOW_N;
         for (let i = 0; i < FLOW_N; i++) {
           if (i >= n) {
