@@ -130,7 +130,7 @@ export default function create(): Page {
         gN2 = circularGauge({ label: t === 'turbojet' ? 'N (단축)' : t === 'turboprop' ? 'Ng (가스발생기)' : 'N2 (코어)', min: 0, max: 100, unit: '%', decimals: 1, color: hot });
         gEgt = circularGauge({ label: 'EGT', min: 0, max: 1000, unit: '°C', color: hot });
         gThr = circularGauge({ label: t === 'turboprop' ? '추력 (환산)' : '추력', min: 0, max: Math.ceil(MAX_THRUST[t] * (t === 'turbojet' ? 1.6 : 1.1) / 10) * 10, unit: 'kN', decimals: 1, color: 'var(--ok)' });
-        gFuel = circularGauge({ label: '연료 유량', min: 0, max: t === 'turbojet' ? 6000 : t === 'turboprop' ? 800 : 3000, unit: 'kg/h', color: 'var(--warm)' });
+        gFuel = circularGauge({ label: '연료 유량', min: 0, max: t === 'turbojet' ? 20000 : t === 'turboprop' ? 1500 : 5000, unit: 'kg/h', color: 'var(--warm)' });
         gaugeRow.replaceChildren(...([gN1, gN2, gEgt, gThr, gFuel].filter(Boolean) as Gauge[]).map((g) => g.el));
       };
       buildGauges('turbofan');

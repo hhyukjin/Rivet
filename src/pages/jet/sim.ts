@@ -165,11 +165,11 @@ export class EngineSim {
     const n4 = Math.pow(this.n2, 4);
     switch (this.type) {
       case 'turbojet':
-        return this.fuelOn * (180 + 1900 * n4 + 3200 * this.ab);
+        return this.fuelOn * (400 + 5000 * n4 + 14000 * this.ab);
       case 'turboprop':
-        return this.fuelOn * (90 + 560 * n4);
+        return this.fuelOn * (180 + 1100 * n4);
       default:
-        return this.fuelOn * (200 + 2300 * n4);
+        return this.fuelOn * (400 + 4000 * n4);
     }
   }
   /** Thrust-specific fuel consumption, kg/(kN*h). NaN when thrust is negligible. */
