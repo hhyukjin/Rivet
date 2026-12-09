@@ -174,6 +174,8 @@ export default function create(): Page {
     const bucketTag = hudTag('BUCKET', `0.00 / ${MAX_LOAD.toFixed(2)} m³`);
     const truckTag = hudTag('TRUCK', `0.00 / ${MISSION.target.toFixed(1)} m³`);
     const hingeTag = hudTag('HINGE', '0°');
+    camTag.el.classList.add('is-minor');
+    hingeTag.el.classList.add('is-minor');
     lay.hud.append(camTag.el, bucketTag.el, truckTag.el, hingeTag.el);
 
     const camLabel: Record<CamMode, string> = { orbit: '궤도', follow: '추적', cab: '운전석' };

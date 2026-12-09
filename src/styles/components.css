@@ -175,17 +175,23 @@
 /* phone: compact, scrollable control bar; secondary HUD tags hidden; smaller callouts */
 @media (max-width: 600px) {
   .page .control-bar {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     justify-content: flex-start;
-    gap: 8px 14px;
-    max-height: none;
-    overflow-x: auto;
-    overflow-y: hidden;
+    gap: 8px 12px;
+    row-gap: 8px;
+    max-height: 30vh;
+    overflow-x: hidden;
+    overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
-  .control-bar > * { flex: none; }
+  .control-bar > * { flex: none; max-width: 100%; }
+  .control-bar > .field { flex: 1 1 140px; min-width: 140px; }
+  .control-bar > .control-sep { display: none; }
+  .control-bar > .segmented { flex: 1 1 100%; }
+  .control-bar > .segmented button { flex: 1 1 auto; }
   .hud { flex-direction: row; flex-wrap: wrap; max-width: calc(100% - 20px); gap: 6px; }
-  .hud > :nth-child(n+3):not(:last-child) { display: none; }
+  .hud > .hud-tag.is-minor { display: none; }
+  .hud > .hud-tag[data-stroke] { font-size: 10.5px; padding: 3px 6px; }
   .hud-tag { font-size: 11px; padding: 4px 8px; }
   .cl-tag { font-size: 10.5px; padding: 2px 6px; gap: 5px; }
 }

@@ -15,7 +15,7 @@
   z-index: 5;
 }
 .joy { display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; pointer-events: none; }
-.joy-title { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; color: var(--text-2); text-transform: uppercase; }
+.joy-title { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; color: var(--text-2); text-shadow: 0 1px 3px #000; text-transform: uppercase; }
 .joy-base {
   position: relative;
   width: 132px;
@@ -80,7 +80,7 @@
 .pad-left { grid-column: 1; grid-row: 2; }
 .pad-down { grid-column: 2; grid-row: 2; }
 .pad-right { grid-column: 3; grid-row: 2; }
-.pad-cap { grid-column: 1; grid-row: 1; align-self: center; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; color: var(--muted); text-align: center; }
+.pad-cap { grid-column: 1; grid-row: 1; align-self: center; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; color: var(--text-2); text-shadow: 0 1px 3px #000; text-align: center; }
 
 /* ---- key help overlay ---- */
 .exc-help {

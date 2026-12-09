@@ -15,7 +15,7 @@
   z-index: 5;
 }
 .ldr-joy { display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; pointer-events: none; }
-.ldr-joy-title { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; color: var(--text-2); text-transform: uppercase; }
+.ldr-joy-title { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; color: var(--text-2); text-shadow: 0 1px 3px #000; text-transform: uppercase; }
 .ldr-joy-base {
   position: relative;
   width: 132px;

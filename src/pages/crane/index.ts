@@ -107,7 +107,8 @@ export default function create(): Page {
     inp.attachJoysticks(joyL, joyR);
     const joyWrap = h('div', { class: 'cr-joys' }, [joyL.el, joyR.el]);
     const pad = inp.createPad();
-    const hookBtn = h('button', { class: 'cr-hook-btn', text: '후크 걸기 / 풀기 (Space)', attrs: { type: 'button', 'aria-label': '후크 걸기 또는 풀기' } });
+    const hookBtn = h('button', { class: 'cr-hook-btn', attrs: { type: 'button', 'aria-label': '후크 걸기 또는 풀기' } });
+    hookBtn.append('후크 걸기 / 풀기', h('span', { class: 'kbd-hint', text: ' (Space)' }));
     hookBtn.addEventListener('click', () => doHook());
     const banner = h('div', { class: 'cr-banner', attrs: { role: 'alert', 'data-level': '0' } });
     const evToast = h('div', { class: 'cr-evtoast', attrs: { role: 'status' } });
@@ -139,6 +140,8 @@ export default function create(): Page {
     const posTag = hudTag('반경 / 로프', '');
     const landTag = hudTag('LANDING', '—');
     const windTag = hudTag('WIND', 'OFF');
+    camTag.el.classList.add('is-minor');
+    windTag.el.classList.add('is-minor');
     lay.hud.append(camTag.el, hookTag.el, posTag.el, landTag.el, windTag.el);
 
     const camLabel: Record<CamMode, string> = { orbit: '궤도', cab: '운전실', hook: '후크 추적' };

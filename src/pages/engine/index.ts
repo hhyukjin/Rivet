@@ -90,6 +90,7 @@ export default function create(): Page {
       L.hud.append(loading.el);
       const cylTags = [0, 1, 2, 3].map((i) => hudTag(`CYL ${i + 1}`, '—'));
       const rpmTag = hudTag('RPM', '');
+      rpmTag.el.classList.add('is-minor');
 
       // ---------------------------------------------------------------- rail: strokes
       // fuel mode

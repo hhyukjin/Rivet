@@ -37,3 +37,10 @@
 .jet-cmp th:first-child { width: 22%; color: var(--muted); font-family: var(--font-mono); font-weight: 600; font-size: 10.5px; }
 .jet-cmp thead th, .jet-cmp tr:first-child th { color: var(--text); font-weight: 600; }
 .jet-cmp .is-cur { background: rgba(255, 122, 26, 0.14); color: var(--text); }
+.jet-st.is-pick { border-color: var(--cold, #4fc3f7); background: rgba(79, 195, 247, 0.12); }
+.jet-st { cursor: default; }
+.cl-st .cl-dot { background: var(--cold, #4fc3f7); }
+.cl-st .cl-line { background: var(--cold, #4fc3f7); }
+.cl-st .cl-tag { border-color: var(--cold, #4fc3f7); color: var(--cold, #4fc3f7); pointer-events: none; }
+.cl-st .cl-idx { color: var(--cold, #4fc3f7); }
+.cl-st { z-index: 5; }

@@ -330,8 +330,29 @@ export default function create(): Page {
         const tv = h('span', { class: 'jet-st-t', text: '--' });
         const pv = h('span', { class: 'jet-st-p', text: '--' });
         const el = h('div', { class: 'jet-st', attrs: { title: st.name } }, [h('b', { text: `ST ${st.id}` }), tv, pv]);
+        const k = Number(st.id);
+        el.addEventListener('pointerenter', (e) => {
+          stPick = k;
+          m.showStation(k);
+          syncStPick();
+          if (e.pointerType === 'touch') m.hideStation(4);
+        });
+        el.addEventListener('pointerleave', (e) => {
+          if (e.pointerType === 'touch') return;
+          stPick = -1;
+          m.hideStation(0.3);
+          syncStPick();
+        });
+        el.addEventListener('click', () => {
+          stPick = k;
+          m.showStation(k);
+          m.hideStation(4);
+          syncStPick();
+        });
         return { el, tv, pv };
       });
+      let stPick = -1;
+      const syncStPick = (): void => stEls.forEach((e, i) => e.el.classList.toggle('is-pick', Number(STATIONS[i].id) === stPick));
       const strip = h('div', { class: 'jet-stations', attrs: { 'aria-label': '스테이션별 온도 압력' } }, stEls.map((e) => e.el));
       lay.hud.append(strip);
       const P0 = 1.013;
@@ -340,7 +361,7 @@ export default function create(): Page {
         const opr = overallPressureRatio(sim.tc);
         const x = Math.max(0, (opr - 1) / 35);
         const p3 = P0 * opr;
-        const p4 = p3 * 0.95;
+        const p4 = p3 - 0.05 * (p3 - P0); // 5 % combustor loss applies to gauge pressure only
         // st2: static temp drops slightly with the ~2 % static-pressure drop at the fan face; st9: reheat adds ~1,000 K when the afterburner is lit
         const T = [15, 15 - 2 * sim.n1 * sim.n1, sim.tc, sim.tb, sim.egt, 15 + (sim.egt - 15) * 0.96 + 1000 * sim.ab];
         const P = [P0, P0 * (1 - 0.02 * sim.n1 * sim.n1), p3, p4, P0 * (1 + 0.45 * x), P0 * (1 + 0.3 * x)];
@@ -492,6 +513,7 @@ export default function create(): Page {
         sim.step(dt);
         snd.v?.update(sim.n1, sim.n2, sim.thrustKN, sim.state, sim.type, sim.ab, MAX_THRUST[sim.type]);
         m.update(sim, dt, t, speedPct / 100);
+        m.arrangeLabels(v.camera, v.renderer.domElement.clientWidth, v.renderer.domElement.clientHeight, dt);
 
         if (tw < 1) {
           tw = Math.min(1, tw + dt / 1.1);

@@ -437,6 +437,12 @@ export interface JetModel {
   setHighlight(hover: PartId | null, selected: PartId | null, focus: readonly PartId[]): void;
   onLabelClick(cb: (part: PartId) => void): void;
   pick(clientX: number, clientY: number, camera: THREE.Camera, dom: HTMLElement): PartId | null;
+  /** Screen-space label overlap avoidance; call once per frame. */
+  arrangeLabels(camera: THREE.Camera, width: number, height: number, dt: number): void;
+  /** Show the station ring + tag (k = 0,2,3,4,5,9). */
+  showStation(k: number): void;
+  /** Hide it after `delay` seconds. */
+  hideStation(delay?: number): void;
   dispose(): void;
 }
 
@@ -947,7 +953,7 @@ export async function buildJet(): Promise<JetModel> {
 
   // ---- labels
   let labelCb: ((part: PartId) => void) | null = null;
-  const labels: { part: PartId; label: Label; on: boolean }[] = [];
+  const labels: { part: PartId; label: Label; on: boolean; dx: number; dy: number; nudge: number; w: number; line: HTMLElement | null; tag: HTMLElement | null }[] = [];
   const labelGroup = new Map<Label, Group>();
   const addAnchor = (part: PartId, idx: number, text: string, x: number, y: number, dx: number, dy: number): void => {
     const a = new THREE.Object3D();
@@ -959,7 +965,7 @@ export async function buildJet(): Promise<JetModel> {
       tag.style.cursor = 'pointer';
       tag.addEventListener('click', () => labelCb?.(part));
     }
-    labels.push({ part, label, on: false });
+    labels.push({ part, label, on: false, dx, dy, nudge: 0, w: 0, line: label.element.querySelector('.cl-line'), tag });
   };
   const lastLabel = (): Label => labels[labels.length - 1].label;
   addAnchor('fan', 1, PART_INFO.fan.short, 0, 0.88, -36, -40);
@@ -981,6 +987,104 @@ export async function buildJet(): Promise<JetModel> {
     }
   }
   void lastLabel;
+
+  // ---- screen-space label overlap avoidance (preallocated, no per-frame allocation)
+  const NL = labels.length;
+  const lpos = new THREE.Vector3();
+  const rx0 = new Float32Array(NL);
+  const rx1 = new Float32Array(NL);
+  const ry0 = new Float32Array(NL);
+  const ry1 = new Float32Array(NL);
+  const rOn = new Uint8Array(NL);
+  const rDy = new Float32Array(NL);
+  const TAG_H = 24;
+  const TAG_GAP = 6;
+  function arrangeLabels(camera: THREE.Camera, w: number, hh: number, dt: number): void {
+    if (w < 2) return;
+    for (let i = 0; i < NL; i++) {
+      const l = labels[i];
+      const vis = !!l.tag && !l.label.element.classList.contains('is-hidden');
+      rOn[i] = vis ? 1 : 0;
+      if (!vis) continue;
+      if (l.w === 0) l.w = l.tag!.offsetWidth;
+      l.label.object.getWorldPosition(lpos);
+      lpos.project(camera);
+      const ax = (lpos.x * 0.5 + 0.5) * w;
+      const ay = (-lpos.y * 0.5 + 0.5) * hh;
+      const x0 = l.dx >= 0 ? ax + l.dx : ax + l.dx - l.w;
+      rx0[i] = x0;
+      rx1[i] = x0 + l.w;
+      ry0[i] = ay; // anchor y, tag centre = ay + dy
+      rDy[i] = l.dy;
+    }
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < NL; i++) {
+        if (!rOn[i]) continue;
+        for (let j = 0; j < i; j++) {
+          if (!rOn[j]) continue;
+          const ci = ry0[i] + rDy[i];
+          const cj = ry0[j] + rDy[j];
+          if (rx0[i] < rx1[j] && rx1[i] > rx0[j] && Math.abs(ci - cj) < TAG_H) rDy[i] += (labels[i].dy >= 0 ? 1 : -1) * (TAG_H + TAG_GAP);
+        }
+      }
+    }
+    for (let i = 0; i < NL; i++) {
+      if (!rOn[i]) continue;
+      const l = labels[i];
+      l.nudge = damp(l.nudge, rDy[i] - l.dy, 14, dt);
+      if (Math.abs(l.nudge) < 0.05) l.nudge = 0;
+      const dy = l.dy + l.nudge;
+      l.line!.style.width = `${Math.hypot(l.dx, dy)}px`;
+      l.line!.style.transform = `rotate(${Math.atan2(dy, l.dx)}rad)`;
+      l.tag!.style.top = `${dy}px`;
+    }
+  }
+
+  // ---- station marker (R15-12): thin cyan torus ring + tag at the duct radius
+  const STATION_NAMES: Record<number, string> = { 0: '대기', 2: '압축기 입구', 3: '압축기 출구', 4: '터빈 입구', 5: '터빈 출구', 9: '노즐 출구' };
+  const stationX = (k: number, type: EngineType): number => {
+    switch (k) {
+      case 0: return type === 'turboprop' ? -1.05 : -0.55;
+      case 2: return type === 'turbofan' ? 0 : 0.26;
+      case 3: return 1.42;
+      case 4: return 1.86;
+      case 5: return 2.56;
+      default: return 2.78;
+    }
+  };
+  const stationR = (k: number, x: number, type: EngineType): number => {
+    if (k === 0) return type === 'turboprop' ? 0.5 : type === 'turbojet' ? 0.5 : cowlR(-0.2) * 0.98;
+    if (k === 2 && type === 'turbofan') return cowlR(0.02);
+    return cowlR(x);
+  };
+  const stMat = new THREE.MeshBasicMaterial({ color: 0x4fc3f7, transparent: true, opacity: 0.95, depthTest: false });
+  const stRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 10, 96), stMat);
+  stRing.rotation.y = Math.PI / 2;
+  stRing.renderOrder = 20;
+  stRing.visible = false;
+  root.add(stRing);
+  const stAnchor = new THREE.Object3D();
+  root.add(stAnchor);
+  const stLabel = addLabel(stAnchor, 'ST', '', new THREE.Vector3(), { leader: { dx: -26, dy: 150 }, className: 'cl-st' });
+  stLabel.setVisible(false);
+  const stIdx = stLabel.element.querySelector('.cl-idx') as HTMLElement | null;
+  const stTxt = stLabel.element.querySelector('.cl-tag > span:last-child') as HTMLElement | null;
+  let stHide = -1;
+  function showStation(k: number): void {
+    const x = stationX(k, curType);
+    const r = stationR(k, x, curType);
+    stRing.position.set(x, 0, 0);
+    stRing.scale.set(r, r, r);
+    stRing.visible = true;
+    stAnchor.position.set(x, -r, 0);
+    if (stIdx) stIdx.textContent = `ST ${k}`;
+    if (stTxt) stTxt.textContent = STATION_NAMES[k] ?? '';
+    stLabel.setVisible(true);
+    stHide = -1;
+  }
+  function hideStation(delay = 0.3): void {
+    stHide = delay;
+  }
 
   // ---- state
   let hover: PartId | null = null;
@@ -1034,7 +1138,10 @@ export async function buildJet(): Promise<JetModel> {
     curType = type;
     coreF.setProfile(coreRin, rout, coreSpdF, coreSwl);
     coreB.setProfile(coreRin, rout, coreSpdF, coreSwl);
-    for (const l of labels) l.label.setText(partInfo(type, l.part).short);
+    for (const l of labels) {
+      l.label.setText(partInfo(type, l.part).short);
+      l.w = 0;
+    }
   };
 
   const applyGroup = (g: Group, on: boolean, dt: number): void => {
@@ -1074,6 +1181,14 @@ export async function buildJet(): Promise<JetModel> {
   };
 
   function update(sim: EngineSim, dt: number, t: number, speed: number): void {
+    if (stHide >= 0) {
+      stHide -= dt;
+      if (stHide < 0) {
+        stRing.visible = false;
+        stLabel.setVisible(false);
+        stHide = -2;
+      }
+    }
     if (sim.type !== curType) typeParts(sim.type);
     const ty = sim.type;
     for (const g of groups) applyGroup(g, g.show(ty, sim.afterburner), dt);
@@ -1233,6 +1348,9 @@ export async function buildJet(): Promise<JetModel> {
     coreB.dispose();
     bypass.dispose();
     for (const l of labels) l.label.dispose();
+    stLabel.dispose();
+    stRing.geometry.dispose();
+    stMat.dispose();
     flameTex.dispose();
     plumeTex.dispose();
     diamondTex.dispose();
@@ -1258,6 +1376,9 @@ export async function buildJet(): Promise<JetModel> {
       labelCb = cb;
     },
     pick,
+    arrangeLabels,
+    showStation,
+    hideStation,
     dispose,
   };
 }
