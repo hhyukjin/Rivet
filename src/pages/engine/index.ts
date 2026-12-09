@@ -351,7 +351,7 @@ export default function create(): Page {
         fuel = m;
         const d = m === 'diesel';
         engine?.setDiesel(d);
-        chart?.setBounds({ xMax: d ? 19 : 11 });
+        chart?.setBounds({ xMax: d ? 19 : 11, yMax: d ? 140 : 65 });
         chart?.setPaths([
           { points: [1, 1, d ? RATIO_D : RATIO, 1], color: '#76838C', width: 1, dash: [4, 4] },
           { points: d ? cyclePathDiesel() : cyclePath(), color: d ? '#7FD6C2' : '#FFC21A', width: 2, closed: true, fill: d ? 'rgba(127, 214, 194, 0.14)' : 'rgba(255, 122, 26, 0.14)' },

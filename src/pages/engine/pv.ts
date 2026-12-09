@@ -8,7 +8,7 @@ export const BURN = 2.8;
 
 /** Diesel (dual / Sabathe) cycle: r = 18, constant-volume rise ×DIESEL_K, then constant pressure up to v = CUTOFF. */
 export const RATIO_D = 18;
-export const DIESEL_K = 1.35;
+export const DIESEL_K = 3.0; // peak ≈ 18^1.3 × 3 ≈ 128 bar (real diesels ~120–180 bar)
 export const CUTOFF = 2.3;
 
 /** Exhaust valve opening (deg of cycle, 0 = firing TDC) — matches EX_CENTER 250 − 130 in scene.ts. */
