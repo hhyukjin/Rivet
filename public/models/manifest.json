@@ -54,20 +54,20 @@
     },
     "cylinder_block": {
       "file": "cylinder_block.glb",
-      "triangles": 3576,
+      "triangles": 5504,
       "bounds": {
         "min": [
           -0.0575,
           -0.09,
-          -0.075
+          -0.095
         ],
         "max": [
           0.3305,
           0.2,
-          0.075
+          0.095
         ]
       },
-      "notes": "Origin = crankshaft axis centre (x position of cyl1 = 0). Bores Ø86 (r 0.043) axis +Y at x=0,0.091,0.182,0.273, z=0. Deck at y=0.2, bottom y=-0.09; block x -0.0575..0.3305, z +-0.075. Open crankcase cavity with 5 main bulkheads (bore r 0.0285 on X axis)."
+      "notes": "Origin = crankshaft axis centre (x position of cyl1 = 0). Bores Ø86 (r 0.043) axis +Y at x=0,0.091,0.182,0.273, z=0. Deck at y=0.2, bottom y=-0.09; block x -0.0575..0.3305, z +-0.075. Open crankcase cavity (ceiling y=0.085, skirt flared to z +-0.095, r 0.085 crank bays) with 5 main bulkheads (bore r 0.0285 on X axis)."
     },
     "camshaft_intake": {
       "file": "camshaft_intake.glb",

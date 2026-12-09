@@ -185,7 +185,11 @@ parts.cylinder_block = { defl: 0.0008, build() {
   const P = 0.091, x0 = -0.0575, x1 = 0.3305, yTop = 0.2, yBot = -0.09, hz = 0.075;
   let b = box((x0 + x1)/2, (yTop + yBot)/2, 0, x1 - x0, yTop - yBot, 2*hz);
   // crankcase cavity (open to bottom)
-  b = cut(b, box((x0 + x1)/2, (yBot - 0.01 + 0.045)/2, 0, (x1 - x0) - 0.016, 0.045 - yBot + 0.01, 0.125));
+  // crankcase skirt flare (big end sweeps r 0.077 > block half-width) + cavity ceiling raised above the rod's bore-wall contact zone
+  b = fuse(b, box((x0 + x1)/2, (0.06 + yBot)/2, 0, x1 - x0, 0.06 - yBot, 0.19));
+  b = cut(b, box((x0 + x1)/2, (yBot - 0.01 + 0.085)/2, 0, (x1 - x0) - 0.016, 0.085 - yBot + 0.01, 0.125));
+  // per-throw crank clearance bays (r 0.085 clears big end 0.077 and counterweights 0.074)
+  b = cut(b, ...[0,1,2,3].map(i => cyl('x', i*P, 0, 0, 0.085, 0.075)));
   // main-bearing bulkheads
   const bulk = [];
   for (let i = 0; i < 5; i++) bulk.push(box(-P/2 + i*P, -0.02, 0, 0.012, 0.13, 0.13));
@@ -202,7 +206,7 @@ parts.cylinder_block = { defl: 0.0008, build() {
   for (let i = 0; i < 5; i++) for (const z of [-0.055, 0.055]) holes.push(cyl('y', -P/2 + i*P, yTop - 0.02, z, 0.0055, 0.04));
   b = cut(b, ...holes);
   return b;
-}, notes: 'Origin = crankshaft axis centre (x position of cyl1 = 0). Bores Ø86 (r 0.043) axis +Y at x=0,0.091,0.182,0.273, z=0. Deck at y=0.2, bottom y=-0.09; block x -0.0575..0.3305, z +-0.075. Open crankcase cavity with 5 main bulkheads (bore r 0.0285 on X axis).' };
+}, notes: 'Origin = crankshaft axis centre (x position of cyl1 = 0). Bores Ø86 (r 0.043) axis +Y at x=0,0.091,0.182,0.273, z=0. Deck at y=0.2, bottom y=-0.09; block x -0.0575..0.3305, z +-0.075. Open crankcase cavity (ceiling y=0.085, skirt flared to z +-0.095, r 0.085 crank bays) with 5 main bulkheads (bore r 0.0285 on X axis).' };
 
 // ---- camshafts
 function camshaft(kind) {

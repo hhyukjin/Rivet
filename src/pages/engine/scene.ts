@@ -334,10 +334,15 @@ export async function buildEngine(viewer: Viewer): Promise<EngineScene> {
       const z = CRANK_R * Math.sin(ph);
       g.add(new THREE.Mesh(cylX(0.024, 0.04, c * PITCH, y, z)));
       for (const sx of [-0.026, 0.026]) {
-        const web = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.11, 0.05));
-        web.position.set(c * PITCH + sx, -y * 0.0, 0);
+        // crank web: short arm out to the pin + counterweight on the OPPOSITE side (180 deg from the pin)
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.012, CRANK_R + 0.03, 0.05));
+        arm.position.set(sx, (CRANK_R + 0.03) / 2 - 0.03, 0);
+        const cw = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.045, 0.07));
+        cw.position.set(sx, -0.052, 0);
+        const web = new THREE.Group();
+        web.add(arm, cw);
+        web.position.x = c * PITCH;
         web.rotation.x = ph;
-        web.position.y = 0;
         g.add(web);
       }
     }
