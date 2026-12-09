@@ -539,8 +539,8 @@ export default function create(): Page {
       else if (S.swing < -Math.PI) S.swing += Math.PI * 2;
 
       // ---- travel (track differential)
-      const vLt = clamp(a.drive - a.turn * 0.6, -1, 1) * VMAX * k;
-      const vRt = clamp(a.drive + a.turn * 0.6, -1, 1) * VMAX * k;
+      const vLt = clamp(a.drive - a.turn * 0.4, -1, 1) * VMAX * k; // spin turn ≈ 0.52 rad/s (≈12 s per turn, real 10–15 s)
+      const vRt = clamp(a.drive + a.turn * 0.4, -1, 1) * VMAX * k; // spin turn ≈ 0.52 rad/s (≈12 s per turn, real 10–15 s)
       S.vL = damp(S.vL, vLt, 6, dt);
       S.vR = damp(S.vR, vRt, 6, dt);
       const vf = (S.vL + S.vR) / 2;
