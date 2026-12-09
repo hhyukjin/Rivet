@@ -27,6 +27,8 @@ export const RING_UP = 0.28;
 export const HOOK_BOTTOM = 1.05;
 export const LAND_LIMIT = 0.8;
 export const ATTACH_DIST = 1.0;
+/** Mast half-width incl. chord radius (m); the mast is a square lattice centred on the slewing axis. */
+export const MAST_HW = 1.3;
 
 /** Slewing: ~1 rpm; trolley and hoist slightly sped up for playability. */
 const SLEW_MAX = 0.1;
@@ -390,6 +392,25 @@ export class CraneSim {
     if (p.pz) {
       P.z = p.z;
       V.z = 0;
+    }
+    // tower mast: hook / hanging load cannot swing through it (square column, ground to slewing ring)
+    if (P.y - D < MAST_H) {
+      const ex = MAST_HW + hx;
+      const ez = MAST_HW + hz;
+      const px = ex - Math.abs(P.x);
+      const pz = ez - Math.abs(P.z);
+      if (px > 0 && pz > 0) {
+        const REST = 0.2;
+        if (px < pz) {
+          const sx = P.x < 0 ? -1 : 1;
+          P.x = sx * ex;
+          if (V.x * sx < 0) V.x = -V.x * REST;
+        } else {
+          const sz = P.z < 0 ? -1 : 1;
+          P.z = sz * ez;
+          if (V.z * sz < 0) V.z = -V.z * REST;
+        }
+      }
     }
     this.hookContact = false;
     if (P.y - D < floor) {
