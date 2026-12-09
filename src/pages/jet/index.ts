@@ -79,6 +79,25 @@ export default function create(): Page {
       const tgtFrom = new THREE.Vector3();
       const tgtTo = new THREE.Vector3();
       let tw = 1;
+      // Narrow (phone portrait) screens: fit the engine's bounding sphere into the view, keeping the default direction.
+      const fitBox = new THREE.Box3();
+      const fitSph = new THREE.Sphere();
+      const fitDir = new THREE.Vector3();
+      const overviewCam = (): { pos: readonly number[]; target: readonly number[] } => {
+        const w = v.renderer.domElement.clientWidth;
+        const hh = v.renderer.domElement.clientHeight;
+        if (w < 1 || hh < 1 || w / hh >= 0.75) return CAMS.overview;
+        fitBox.setFromObject(m.root);
+        if (fitBox.isEmpty()) return CAMS.overview;
+        fitBox.getBoundingSphere(fitSph);
+        const vf = THREE.MathUtils.degToRad(v.camera.fov);
+        const hf = 2 * Math.atan(Math.tan(vf / 2) * (w / hh));
+        const d = (fitSph.radius / Math.sin(Math.min(vf, hf) / 2)) * 1.05;
+        const o = CAMS.overview;
+        fitDir.set(o.pos[0] - o.target[0], o.pos[1] - o.target[1], o.pos[2] - o.target[2]).normalize();
+        const c = fitSph.center;
+        return { pos: [c.x + fitDir.x * d, c.y + fitDir.y * d, c.z + fitDir.z * d], target: [c.x, c.y, c.z] };
+      };
       const flyTo = (pos: readonly number[], tgt: readonly number[]): void => {
         camFrom.copy(v.camera.position);
         tgtFrom.copy(v.controls.target);
@@ -86,8 +105,15 @@ export default function create(): Page {
         tgtTo.set(tgt[0], tgt[1], tgt[2]);
         tw = 0;
       };
+      let userMoved = false;
+      const isNarrow = (): boolean => {
+        const w = v.renderer.domElement.clientWidth;
+        const hh = v.renderer.domElement.clientHeight;
+        return w > 0 && hh > 0 && w / hh < 0.75;
+      };
       const cancelTween = (): void => {
         tw = 1;
+        userMoved = true;
       };
       v.controls.addEventListener('start', cancelTween);
       cleanups.push(() => v.controls.removeEventListener('start', cancelTween));
@@ -185,7 +211,7 @@ export default function create(): Page {
           if (focusStage === i) {
             focusStage = -1;
             stepper.setActive(-1);
-            flyTo(CAMS.overview.pos, CAMS.overview.target);
+            { const oc = overviewCam(); flyTo(oc.pos, oc.target); }
           } else {
             focusStage = i;
             stepper.setActive(i);
@@ -379,6 +405,7 @@ export default function create(): Page {
       // ---------------------------------------------------------- type switching
       const railTitle = lay.rail.querySelector('.rail-title');
       const handleTitle = document.querySelector('.rail-handle-title');
+      let typeReady = false;
       function setType(t: EngineType): void {
         sim.type = t;
         typeSeg.set(t);
@@ -406,9 +433,27 @@ export default function create(): Page {
         shownPart = undefined;
         refreshPart();
         mixKey = '';
+        if (isNarrow() && focusStage < 0 && typeReady) {
+          const oc = overviewCam();
+          flyTo(oc.pos, oc.target);
+        }
       }
       setType('turbofan');
       typeSeg.set('turbofan');
+      typeReady = true;
+      const snapOverview = (): void => {
+        const oc = overviewCam();
+        v.camera.position.set(oc.pos[0], oc.pos[1], oc.pos[2]);
+        v.controls.target.set(oc.target[0], oc.target[1], oc.target[2]);
+        v.controls.update();
+        tw = 1;
+      };
+      if (isNarrow()) snapOverview();
+      const fitRO = new ResizeObserver(() => {
+        if (isNarrow() && focusStage < 0 && !userMoved) snapOverview();
+      });
+      fitRO.observe(lay.canvasHost);
+      cleanups.push(() => fitRO.disconnect());
       if (import.meta.env.DEV) (window as unknown as { __jet?: unknown }).__jet = { setType, sim };
 
       // ---------------------------------------------------------- control bar
@@ -447,10 +492,11 @@ export default function create(): Page {
         label: '카메라 초기화',
         onClick: () => {
           focusStage = -1;
+          userMoved = false;
           stepper.setActive(-1);
           renderStage(-1);
           syncHighlight();
-          flyTo(CAMS.overview.pos, CAMS.overview.target);
+          { const oc = overviewCam(); flyTo(oc.pos, oc.target); }
         },
       });
       lay.controlBar.append(startBtn, h('div', { class: 'control-sep' }), thr.el, slow.el, h('div', { class: 'control-sep' }), tCut.el, tLabels.el, resetCam.el);

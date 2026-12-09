@@ -307,8 +307,8 @@ export async function createSectionC(): Promise<Section> {
   addL(5, '사이드 기어 (우)', group, new THREE.Vector3(0.04, 0, 0.04), 100, 85);
   addL(6, '사이드 기어 (좌)', group, new THREE.Vector3(-0.04, 0, 0.04), -110, 90);
   addL(7, '액슬', group, new THREE.Vector3(0.17, 0.012, 0), 20, -34);
-  addL(8, '좌측 바퀴', group, new THREE.Vector3(-WHEEL_X + 0.1, WHEEL_R + 0.01, 0), 24, -24);
-  addL(9, '우측 바퀴', group, new THREE.Vector3(WHEEL_X - 0.1, WHEEL_R + 0.01, 0), -24, -24);
+  addL(8, '좌측 바퀴', group, new THREE.Vector3(-WHEEL_X, TIRE_R * WHEEL_S * 0.95, 0), 45, -40);
+  addL(9, '우측 바퀴', group, new THREE.Vector3(WHEEL_X, TIRE_R * WHEEL_S * 0.95, 0), -45, -40);
   // key labels: ring gear, spider pinion, side gears, wheel rpm
   const KEY_LABELS = new Set([1, 3, 4, 5, 7, 8].map((i) => labels[i]));
   let labMode: LabelMode = 'key';

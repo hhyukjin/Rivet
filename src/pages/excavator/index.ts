@@ -185,7 +185,8 @@ export default function create(): Page {
       onChange: (m) => setCamera(m),
     });
     const helpBtn = iconButton({ icon: '?', label: '키 안내', showLabel: true, active: true, onClick: () => toggleHelp() });
-    const resetBtn = iconButton({ icon: icons.reset, label: '초기화 (R)', showLabel: true, onClick: () => fullReset() });
+    const resetBtn = iconButton({ icon: icons.reset, label: '초기화', showLabel: true, onClick: () => fullReset() });
+    resetBtn.el.lastElementChild?.append(h('span', { class: 'kbd-hint', text: ' (R)' }));
     lay.controlBar.append(camSeg.el, h('span', { class: 'control-sep' }), helpBtn.el, resetBtn.el);
     // R14-13: first visit opens the help, later visits start closed (state persisted)
     let helpSaved: string | null = null;

@@ -98,18 +98,15 @@ export interface InputHandlers {
   onWind(): void;
 }
 
-type PadKey = 'slewL' | 'slewR' | 'trIn' | 'trOut' | 'up' | 'down';
-
 const KEY_AXIS: Record<string, true> = { KeyQ: true, KeyE: true, KeyW: true, KeyS: true, KeyI: true, KeyK: true };
 
-/** Keyboard + virtual joysticks + on-screen buttons -> smoothed control axes. */
+/** Keyboard + virtual joysticks -> smoothed control axes. */
 export class InputController {
   readonly axes: Axes = newAxes();
   /** 1 normally, 0.3 while Shift is held (fine control). */
   fine = 1;
   private readonly target: Axes = newAxes();
   private readonly keys = new Set<string>();
-  private readonly pad: Record<PadKey, boolean> = { slewL: false, slewR: false, trIn: false, trOut: false, up: false, down: false };
   private left: Joystick | null = null;
   private right: Joystick | null = null;
   private readonly cleanups: Array<() => void> = [];
@@ -148,7 +145,6 @@ export class InputController {
     const clear = (): void => {
       this.keys.clear();
       this.fine = 1;
-      for (const k of Object.keys(this.pad) as PadKey[]) this.pad[k] = false;
     };
     window.addEventListener('keydown', kd);
     window.addEventListener('keyup', ku);
@@ -165,41 +161,6 @@ export class InputController {
     this.right = right;
   }
 
-  /** Press-and-hold on-screen buttons (mouse / touch). */
-  createPad(): HTMLElement {
-    const mk = (key: PadKey, text: string, label: string, cls: string): HTMLButtonElement => {
-      const b = h('button', { class: `cr-pad-btn ${cls}`, text, attrs: { type: 'button', 'aria-label': label, title: label } });
-      const on = (e: PointerEvent): void => {
-        this.pad[key] = true;
-        b.setPointerCapture(e.pointerId);
-        b.classList.add('is-held');
-        e.preventDefault();
-      };
-      const off = (): void => {
-        this.pad[key] = false;
-        b.classList.remove('is-held');
-      };
-      b.addEventListener('pointerdown', on);
-      b.addEventListener('pointerup', off);
-      b.addEventListener('pointercancel', off);
-      b.addEventListener('lostpointercapture', off);
-      this.cleanups.push(() => {
-        b.removeEventListener('pointerdown', on);
-        b.removeEventListener('pointerup', off);
-        b.removeEventListener('pointercancel', off);
-        b.removeEventListener('lostpointercapture', off);
-      });
-      return b;
-    };
-    const grp = (title: string, a: HTMLElement, b: HTMLElement): HTMLElement =>
-      h('div', { class: 'cr-pad-grp' }, [h('span', { class: 'cr-pad-t', text: title }), h('div', { class: 'cr-pad-row' }, [a, b])]);
-    return h('div', { class: 'cr-pad', attrs: { role: 'group', 'aria-label': '크레인 조작 버튼' } }, [
-      grp('선회 Q/E', mk('slewL', '선회 ◀', '선회 좌 (Q)', 'p-sl'), mk('slewR', '선회 ▶', '선회 우 (E)', 'p-sr')),
-      grp('트롤리 W/S', mk('trOut', '트롤리 밖', '트롤리 밖 (W)', 'p-to'), mk('trIn', '트롤리 안', '트롤리 안 (S)', 'p-ti')),
-      grp('호이스트 I/K', mk('up', '호이스트 ↑', '호이스트 올림 (I)', 'p-hu'), mk('down', '호이스트 ↓', '호이스트 내림 (K)', 'p-hd')),
-    ]);
-  }
-
   private static ramp(cur: number, target: number, dt: number): number {
     const rate = target === 0 ? 8 : 4;
     const d = target - cur;
@@ -210,7 +171,6 @@ export class InputController {
   update(dt: number): void {
     const k = this.keys;
     const t = this.target;
-    const p = this.pad;
     const key = (a: string, b: string): number => (k.has(a) ? 1 : 0) - (k.has(b) ? 1 : 0);
     const lx = this.left ? this.left.x : 0;
     const ly = this.left ? this.left.y : 0;
@@ -218,9 +178,9 @@ export class InputController {
     const pick = (kv: number, jv: number): number => (Math.abs(jv) > 0.06 ? jv : kv);
     const c = (v: number): number => Math.max(-1, Math.min(1, v));
     // W = trolley out (away from the mast), S = trolley in; stick up = out
-    t.slew = pick(c(key('KeyQ', 'KeyE') + (p.slewL ? 1 : 0) - (p.slewR ? 1 : 0)), -lx);
-    t.trolley = pick(c(key('KeyW', 'KeyS') + (p.trOut ? 1 : 0) - (p.trIn ? 1 : 0)), ly);
-    t.hoist = pick(c(key('KeyI', 'KeyK') + (p.up ? 1 : 0) - (p.down ? 1 : 0)), ry);
+    t.slew = pick(c(key('KeyQ', 'KeyE')), -lx);
+    t.trolley = pick(c(key('KeyW', 'KeyS')), ly);
+    t.hoist = pick(c(key('KeyI', 'KeyK')), ry);
     const a = this.axes;
     a.slew = InputController.ramp(a.slew, t.slew, dt);
     a.trolley = InputController.ramp(a.trolley, t.trolley, dt);

@@ -216,6 +216,7 @@ export default function create(): Page {
         buildBar(cur);
         tag.set('섹션', TAGS[cur.id]);
         gridYTarget = cur.gridY;
+        v.grid.visible = cur.id !== 'diff';
         flyTo(cur);
         lay.rail.scrollTo?.({ top: 0 });
       }

@@ -107,13 +107,12 @@ export default function create(): Page {
     const joyR = createJoystick('오른쪽 레버', { up: '호이스트 ↑', down: '호이스트 ↓', left: '', right: '' });
     inp.attachJoysticks(joyL, joyR);
     const joyWrap = h('div', { class: 'cr-joys' }, [joyL.el, joyR.el]);
-    const pad = inp.createPad();
     const hookBtn = h('button', { class: 'cr-hook-btn', attrs: { type: 'button', 'aria-label': '후크 걸기 또는 풀기' } });
     hookBtn.append('후크 걸기 / 풀기', h('span', { class: 'kbd-hint', text: ' (Space)' }));
     hookBtn.addEventListener('click', () => doHook());
     const banner = h('div', { class: 'cr-banner', attrs: { role: 'alert', 'data-level': '0' } });
     const evToast = h('div', { class: 'cr-evtoast', attrs: { role: 'status' } });
-    stage.append(joyWrap, pad, hookBtn, banner, evToast);
+    stage.append(joyWrap, hookBtn, banner, evToast);
     cleanups.push(() => {
       joyL.dispose();
       joyR.dispose();
@@ -122,7 +121,7 @@ export default function create(): Page {
     const help = h('div', { class: 'cr-help', attrs: { role: 'dialog', 'aria-label': '키 안내' } }, [
       h('div', { class: 'cr-help-head' }, [h('b', { text: '키보드 조작' }), h('span', { class: 'cr-help-sub', text: 'H 로 열기/닫기' })]),
       h('div', { class: 'cr-help-grid' }, KEY_ROWS.flatMap((r) => [h('kbd', { text: r.keys }), h('span', { text: r.label })])),
-      h('div', { class: 'cr-help-note', text: '화면의 두 레버는 마우스·터치로 사용할 수 있습니다(터치 기기에서는 버튼 패드도 표시).' }),
+      h('div', { class: 'cr-help-note', text: '화면의 두 레버는 마우스·터치로 사용할 수 있습니다.' }),
     ]);
     const helpClose = h('button', { class: 'cr-help-close', text: '닫기', attrs: { type: 'button', 'aria-label': '키 안내 닫기' } });
     helpClose.addEventListener('click', () => toggleHelp(false));
@@ -158,7 +157,9 @@ export default function create(): Page {
     });
     const windToggle = toggle({ label: '바람', checked: false, onChange: (on) => setWind(on) });
     const helpBtn = iconButton({ icon: '?', label: '키 안내', showLabel: true, active: true, onClick: () => toggleHelp() });
-    const resetBtn = iconButton({ icon: icons.reset, label: '초기화 (R)', showLabel: true, onClick: () => fullReset() });
+    const resetBtn = iconButton({ icon: icons.reset, label: '초기화', showLabel: true, onClick: () => fullReset() });
+    resetBtn.el.querySelector('span:last-child')?.append(h('span', { class: 'kbd-hint', text: ' (R)' }));
+    resetBtn.el.setAttribute('aria-label', '초기화');
     lay.controlBar.append(camSeg.el, h('span', { class: 'control-sep' }), windToggle.el, h('span', { class: 'control-sep' }), helpBtn.el, resetBtn.el);
     // R14-13: first visit opens the help, later visits start closed (state persisted)
     let helpSaved: string | null = null;

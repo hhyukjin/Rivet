@@ -24,7 +24,7 @@
 .jet-st.is-hi { background: rgba(255, 122, 26, 0.14); border-color: var(--accent); color: var(--text); }
 .jet-st.is-hi b { color: var(--accent); }
 @media (max-width: 900px) { .jet-st { min-width: 50px; padding: 2px 4px; } }
-@media (max-width: 600px) { .jet-stations { max-width: calc(100vw - 20px); overflow-x: auto; } .jet-st { flex: none; } }
+@media (max-width: 600px) { .jet-stations { max-width: calc(100vw - 20px); gap: 0; padding: 2px; font-size: 10px; } .jet-st { flex: 1 1 0; min-width: 0; padding: 2px 3px; } }
 
 .jet-mix-head { margin-top: 12px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); letter-spacing: 0.06em; }
 .jet-mix-bar { display: flex; height: 10px; margin-top: 4px; border-radius: 2px; overflow: hidden; background: rgba(255,255,255,0.06); }
