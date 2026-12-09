@@ -17,8 +17,11 @@ export const IDLE_THROTTLE = 0.2;
 
 /** Compressor-exit temperature rise coefficient (K at n2 = 1) per type: OPR about 36 / 13 / 15 at takeoff (eta_c 0.88). */
 const TC_COEF: Record<EngineType, number> = { turbofan: 585, turbojet: 355, turboprop: 383 };
-/** Turbine-inlet temperature scale per type (turbojet about 1,150 deg C at takeoff). */
-const TIT_K: Record<EngineType, number> = { turbofan: 1, turbojet: 0.77, turboprop: 0.9 };
+/** Full-fuel turbine inlet temperature (deg C) at ground idle (n2 = IDLE_N2) and at takeoff (n2 = 1), per type. */
+const TIT_IDLE: Record<EngineType, number> = { turbofan: 710, turbojet: 650, turboprop: 680 };
+const TIT_TO: Record<EngineType, number> = { turbofan: 1500, turbojet: 1155, turboprop: 1350 };
+/** N2 fraction at idle throttle (see EngineSim.n2Target). */
+const IDLE_N2 = 0.62;
 
 /** Compressor discharge temperature (deg C) at spool fraction `n2`. */
 export function tcAt(type: EngineType, n2: number): number {
@@ -26,7 +29,9 @@ export function tcAt(type: EngineType, n2: number): number {
 }
 /** Full-fuel turbine inlet temperature (deg C) at spool fraction `n2`. */
 export function titAt(type: EngineType, n2: number): number {
-  return (800 + 700 * n2 * n2 * n2) * TIT_K[type];
+  const a3 = IDLE_N2 ** 3;
+  const g = (n2 * n2 * n2 - a3) / (1 - a3); // 0 at idle, 1 at takeoff (extrapolated below idle for the start-up)
+  return TIT_IDLE[type] + (TIT_TO[type] - TIT_IDLE[type]) * g;
 }
 
 const CP_AIR = 1.005;

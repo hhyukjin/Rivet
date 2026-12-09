@@ -136,7 +136,7 @@ export default function create(): Page {
     // ------------------------------------------------------------------ HUD + control bar
     const camTag = hudTag('CAM', '궤도');
     const hookTag = hudTag('HOOK', '비어 있음');
-    const posTag = hudTag('R / L', '');
+    const posTag = hudTag('반경 / 로프', '');
     const landTag = hudTag('LANDING', '—');
     const windTag = hudTag('WIND', 'OFF');
     lay.hud.append(camTag.el, hookTag.el, posTag.el, landTag.el, windTag.el);
@@ -269,8 +269,8 @@ export default function create(): Page {
     const tgt = new THREE.Vector3();
     let camInit = false;
     function placeOrbitCamera(): void {
-      v.camera.position.set(-48, 34, 70);
-      v.controls.target.set(14, 18, -4);
+      v.camera.position.set(-36, 56, 98);
+      v.controls.target.set(10, 16, 6);
       v.controls.update();
     }
     function setCamera(m: CamMode): void {
@@ -436,7 +436,7 @@ export default function create(): Page {
         loadRows[i].st.dataset.s = l.placed ? 'ok' : l.attached ? 'carry' : 'idle';
       }
       setText(hookTag.el.lastElementChild as Node, att ? `연결 · ${att.spec.name}` : cand >= 0 ? `걸기 가능 · SPACE` : '비어 있음');
-      posTag.set('R / L', `${sim.r.toFixed(1)} m / ${sim.L.toFixed(1)} m`);
+      posTag.set('반경 / 로프', `${sim.r.toFixed(1)} m / ${sim.L.toFixed(1)} m`);
       landTag.set('LANDING', S.landing > 0 ? `${S.landing.toFixed(2)} m/s` : '—');
 
       gLoad.set(L.load);

@@ -57,7 +57,7 @@ export class Terrain {
   private readonly cGrass = new THREE.Color(0x5f7d3b);
   private readonly cGrass2 = new THREE.Color(0x4d6a30);
   private readonly cDirt = new THREE.Color(0x8d6b46);
-  private readonly cGravel = new THREE.Color(0x8a867e);
+  private readonly cGravel = new THREE.Color(0x6e675e);
   private readonly cBg = new THREE.Color(0x2a3540);
 
   constructor() {
@@ -98,7 +98,7 @@ export class Terrain {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), TERRAIN_SIZE);
     g.boundingBox = new THREE.Box3(new THREE.Vector3(-HALF, -6, -HALF), new THREE.Vector3(HALF, 8, HALF));
 
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 });
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
     this.mesh = new THREE.Mesh(g, mat);
     this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false;
@@ -351,9 +351,15 @@ export class Terrain {
         const sr = gr + (dc.r - gr) * d;
         const sg = gg + (dc.g - gg) * d;
         const sb = gb + (dc.b - gb) * d;
-        let r = (sr + (gl.r - sr) * gv) * sh * dark;
-        let gC = (sg + (gl.g - sg) * gv) * sh * dark;
-        let b = (sb + (gl.b - sb) * gv) * sh * dark;
+        // gravel: per-vertex hash noise (+-10 %) and darker on steep slopes (0.85x)
+        let hs = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+        hs -= Math.floor(hs);
+        const slope = Math.min(1, Math.max(0, (0.93 - il) / 0.1));
+        const gmod = 1 + gv * ((hs - 0.5) * 0.2 - 0.15 * slope);
+        const k = sh * dark * gmod;
+        let r = (sr + (gl.r - sr) * gv) * k;
+        let gC = (sg + (gl.g - sg) * gv) * k;
+        let b = (sb + (gl.b - sb) * gv) * k;
         const f = this.fade[idx];
         r += (bg.r - r) * f; gC += (bg.g - gC) * f; b += (bg.b - b) * f;
         C[p] = r; C[p + 1] = gC; C[p + 2] = b;

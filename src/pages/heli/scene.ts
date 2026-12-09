@@ -524,7 +524,7 @@ export function buildHeli(V: Viewer): HeliScene {
 
   // colours
   const cLow = new THREE.Color(0x2f7fe0);
-  const cMid = new THREE.Color(0xd8d2c8);
+  const cMid = new THREE.Color(0xa8aeb6);
   const cHigh = new THREE.Color(0xff6a00);
 
   let viewScale = 0.35;
@@ -537,7 +537,10 @@ export function buildHeli(V: Viewer): HeliScene {
   // ------------------------------------------------------------ update
   const update = (inp: HeliInput, dt: number): void => {
     viewScale = damp(viewScale, viewScaleT, 8, dt);
-    streakMat.opacity = 0.12 + (0.5 - 0.12) * ((viewScale - 0.35) / 0.65);
+    // close-up: no downwash at all; full view: fades in
+    const fullK = clamp((viewScale - 0.4) / 0.6, 0, 1);
+    streakMat.opacity = 0.5 * fullK;
+    flow.visible = fullK > 0.02;
     S.c = damp(S.c, inp.c, 9, dt);
     S.f = damp(S.f, inp.f, 9, dt);
     S.r = damp(S.r, inp.r, 9, dt);
@@ -571,13 +574,18 @@ export function buildHeli(V: Viewer): HeliScene {
       else b.mat.color.copy(cMid).lerp(cHigh, (t - 0.5) * 2);
       for (const a of b.arrows) {
         const L = arrowLen(th, a.z);
-        a.shaft.scale.set(1, 1, 1);
+        // close-up: only the blade-tip arrow, thin and short, so the swashplate stays visible
+        const tipOnly = a.z > 0.9 * G.R;
+        const showA = viewScale > 0.6 || tipOnly;
+        const thin = viewScale > 0.6 ? 1 : 0.4;
+        a.head.scale.setScalar(thin);
+        a.shaft.scale.set(thin, 1, thin);
         a.shaft.position.set(0.0, L / 2, a.z);
         a.shaft.scale.y = Math.abs(L) < 1e-3 ? 1e-3 : L;
         a.head.position.set(0, L, a.z);
         a.head.rotation.x = L < 0 ? Math.PI : 0;
-        a.head.visible = Math.abs(L) > 0.05;
-        a.shaft.visible = Math.abs(L) > 0.02;
+        a.head.visible = showA && Math.abs(L) > 0.05;
+        a.shaft.visible = showA && Math.abs(L) > 0.02;
       }
       if (k === 0) {
         out.pitch1 = th / DEG;

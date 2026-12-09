@@ -12,7 +12,7 @@ export const remap = (v: number, inLo: number, inHi: number, outLo: number, outH
 
 /** Frame-rate independent exponential smoothing. `lambda` ≈ 1/τ (higher = snappier). */
 export const damp = (current: number, target: number, lambda: number, dt: number): number =>
-  lerp(current, target, 1 - Math.exp(-lambda * dt));
+  dt <= 0 ? current : lerp(current, target, 1 - Math.exp(-lambda * dt));
 
 export const smoothstep = (edge0: number, edge1: number, x: number): number => {
   const t = clamp01((x - edge0) / (edge1 - edge0));

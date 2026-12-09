@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { yellowPaint, darkPaint, steel, glass, castIron } from '../../core/materials';
 import { disposeObject3D } from '../../core/Viewer';
+import { addLabel } from '../../core/labels';
 import {
   BUILDING, ZONE, MAST_H, TROLLEY_Y, JIB_LEN, COUNTER_LEN, HOOK_SEAT, RING_UP, LOAD_SPECS,
   CraneSim, Load, type LoadSpec,
@@ -296,7 +297,7 @@ export class CraneScene {
     // ------------------------------------------------ building
     this.root.add(this.buildBuilding(concrete));
     const zone = new THREE.Group();
-    this.zoneMat = new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.35, depthWrite: false });
+    this.zoneMat = new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.5, depthWrite: false });
     const zp = new THREE.Mesh(new THREE.PlaneGeometry(ZONE.hx * 2, ZONE.hz * 2), this.zoneMat);
     zp.rotation.x = -Math.PI / 2;
     zone.add(zp);
@@ -307,12 +308,14 @@ export class CraneScene {
     zone.add(box(rimT, 0.04, ZONE.hz * 2, this.zoneRim, ZONE.hx, 0.02, 0, false));
     zone.add(box(rimT, 0.04, ZONE.hz * 2, this.zoneRim, -ZONE.hx, 0.02, 0, false));
     zone.position.set(ZONE.cx, BUILDING.roof + 0.03, ZONE.cz);
+    addLabel(zone, '', '옥상 목표 구역', new THREE.Vector3(0, 0.3, 0), { leader: { dx: 0, dy: -34 } });
     this.root.add(zone);
 
     // ------------------------------------------------ loads
     for (const spec of LOAD_SPECS) {
       const g = this.buildLoad(spec);
       this.loadGroups.push(g);
+      addLabel(g, '', `${spec.name} · ${spec.mass.toFixed(1)} t`, new THREE.Vector3(0, spec.hy + RING_UP + 0.6, 0), { leader: { dx: 30, dy: -26 } });
       this.root.add(g);
     }
 
@@ -639,7 +642,7 @@ export class CraneScene {
       }
       mat.emissiveIntensity = e;
     }
-    this.zoneMat.opacity = 0.28 + 0.12 * Math.sin(t * 2.4);
+    this.zoneMat.opacity = 0.42 + 0.14 * Math.sin(t * 2.4);
     this.beacon.emissiveIntensity = 0.6 + 0.9 * (Math.sin(t * 4) > 0 ? 1 : 0);
   }
 

@@ -466,6 +466,10 @@ export class DumpTruck {
   private static readonly CELL = 0.2;
   private ox = 0;
   private oz = 0;
+  private readonly guideDash = new THREE.Group();
+  private readonly guideSolid = new THREE.Group();
+  private readonly guideMats: THREE.Material[] = [];
+  private readonly guideFill: THREE.Mesh;
 
   constructor(x: number, z: number) {
     const g = this.group;
@@ -548,6 +552,38 @@ export class DumpTruck {
     this.heap.visible = false;
     g.add(this.heap);
 
+    // drop-zone guide: dashed accent ring on the bed rim; solid green when the bucket is over the bed.
+    // Three concentric loops (0.04 m apart) so the 1 px GL lines read as a ~3 px stroke.
+    const dashMat = new THREE.LineDashedMaterial({ color: 0xff7a1a, dashSize: 0.35, gapSize: 0.2, transparent: true, depthWrite: false });
+    const solidMat = new THREE.LineBasicMaterial({ color: 0x7bd389, transparent: true, depthWrite: false });
+    this.guideMats.push(dashMat, solidMat);
+    for (let n = 0; n < 3; n++) {
+      const ins = n * 0.04;
+      const pts = [
+        new THREE.Vector3(-bx + ins, 2.72, bz0 + ins), new THREE.Vector3(bx - ins, 2.72, bz0 + ins),
+        new THREE.Vector3(bx - ins, 2.72, bz1 - ins), new THREE.Vector3(-bx + ins, 2.72, bz1 - ins),
+      ];
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const d = new THREE.LineLoop(geo, dashMat);
+      d.computeLineDistances();
+      d.renderOrder = 5;
+      this.guideDash.add(d);
+      const sl = new THREE.LineLoop(geo, solidMat);
+      sl.renderOrder = 5;
+      this.guideSolid.add(sl);
+    }
+    // faint tinted lid so the zone reads against the orange bed from the default camera
+    this.guideFill = new THREE.Mesh(
+      new THREE.PlaneGeometry(bx * 2, bz1 - bz0).rotateX(-Math.PI / 2).translate(0, 2.7, (bz0 + bz1) / 2),
+      new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }),
+    );
+    this.guideFill.renderOrder = 4;
+    this.guideFill.visible = false;
+    g.add(this.guideFill);
+    this.guideDash.visible = false;
+    this.guideSolid.visible = false;
+    g.add(this.guideDash, this.guideSolid);
+
     this.bed.x0 = x - bx;
     this.bed.x1 = x + bx;
     this.bed.z0 = z + bz0;
@@ -557,6 +593,21 @@ export class DumpTruck {
     this.body.z0 = z - 5.6;
     this.body.z1 = z + 2.7;
     this.refreshColors();
+  }
+
+  /** Drop-zone marker: shown while the bucket carries >= 0.1 m3; solid green when the bucket tip is over the bed. */
+  setGuide(load: number, tip: THREE.Vector3, t: number): void {
+    const show = load >= 0.1;
+    const b = this.bed;
+    const over = show && tip.x > b.x0 && tip.x < b.x1 && tip.z > b.z0 && tip.z < b.z1;
+    this.guideDash.visible = show && !over;
+    this.guideSolid.visible = over;
+    const op = 0.65 + 0.25 * Math.sin(t * Math.PI * 2 * 0.8); // 0.4..0.9 at 0.8 Hz
+    for (const m of this.guideMats) m.opacity = op;
+    this.guideFill.visible = show;
+    const fm = this.guideFill.material as THREE.MeshBasicMaterial;
+    fm.color.set(over ? 0x7bd389 : 0xff7a1a);
+    fm.opacity = op * 0.35;
   }
 
   /** Move the whole truck by an offset from its parked spot (collision boxes follow). */

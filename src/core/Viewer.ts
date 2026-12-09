@@ -246,7 +246,7 @@ export class Viewer {
   private start(): void {
     if (this.running || this.disposed) return;
     this.running = true;
-    this.last = performance.now();
+    this.last = -1; // set on first tick (rAF timestamps can predate performance.now())
     this.raf = requestAnimationFrame(this.tick);
   }
 
@@ -272,7 +272,7 @@ export class Viewer {
   private tick = (now: number): void => {
     if (!this.running) return;
     this.raf = requestAnimationFrame(this.tick);
-    const dt = Math.min((now - this.last) / 1000, 0.05);
+    const dt = this.last < 0 ? 0 : Math.max(0, Math.min((now - this.last) / 1000, 0.05));
     this.last = now;
     this.advance(dt);
   };

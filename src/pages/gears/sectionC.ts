@@ -14,8 +14,9 @@ const Z_DRV = 11;
 const Z_SIDE = 14;
 const Z_SPI = 10;
 const RING_APEX_X = -0.007;
-const WHEEL_X = 0.5;
-const WHEEL_R = 0.17;
+const WHEEL_X = 0.27; // schematic: wheels pulled in close so the differential stays the hero
+const WHEEL_S = 0.66; // visual wheel scale (kinematics unaffected)
+const WHEEL_R = 0.17 * WHEEL_S;
 const TRACK = 1.5; // m (real car, for the top view)
 const WHEEL_R_REAL = 0.32;
 
@@ -145,15 +146,15 @@ export async function createSectionC(): Promise<Section> {
   const keyMat = new THREE.MeshBasicMaterial({ color: 0xffc21a });
   geos.push(keyGeo);
   ownMats.push(keyMat);
-  const dsGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.34, 20).rotateX(Math.PI / 2);
+  const dsGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.05, 20).rotateX(Math.PI / 2);
   geos.push(dsGeo);
   const ds = new THREE.Mesh(dsGeo, mats.dark);
-  ds.position.z = 0.2927 + 0.17;
+  ds.position.z = 0.2927 + 0.025;
   drvSpin.add(ds);
   hl.add(ds, 'drivePinion', mats.dark);
   const dsKey = new THREE.Mesh(keyGeo, keyMat);
-  dsKey.scale.z = 0.3;
-  dsKey.position.set(0.016, 0, 0.2927 + 0.17);
+  dsKey.scale.z = 0.035;
+  dsKey.position.set(0.016, 0, 0.2927 + 0.025);
   drvSpin.add(dsKey);
 
   // side gears + axles + wheels (each side rotates as one rigid body about +X)
@@ -190,6 +191,7 @@ export async function createSectionC(): Promise<Section> {
     rot.add(key);
     const w = new THREE.Group();
     w.position.x = sx * WHEEL_X;
+    w.scale.setScalar(WHEEL_S);
     const tire = new THREE.Mesh(tireGeo, mats.rubber);
     const rim = new THREE.Mesh(rimGeo, mats.ti);
     const cap = new THREE.Mesh(capGeo, mats.dark);
@@ -290,12 +292,12 @@ export async function createSectionC(): Promise<Section> {
     labels.push(addLabel(target, idx, text, off, { leader: { dx, dy } }));
   };
   addL(1, '구동 피니언 Z=11', group, new THREE.Vector3(0, 0, 0.2), -50, 44);
-  addL(2, '링기어 Z=41', caseG, new THREE.Vector3(0, 0.125, 0.02), 56, -78);
+  addL(2, '링기어 Z=41', caseG, new THREE.Vector3(0, 0.125, 0.02), 70, -95);
   addL(3, '디퍼렌셜 케이스', caseG, new THREE.Vector3(0.02, -0.07, 0.05), 40, 34);
-  addL(4, '스파이더 피니언', caseG, new THREE.Vector3(0, 0.045, 0), -64, -66);
-  addL(5, '사이드 기어 (우)', group, new THREE.Vector3(0.04, 0, 0.04), 46, -46);
-  addL(6, '사이드 기어 (좌)', group, new THREE.Vector3(-0.04, 0, 0.04), -50, 50);
-  addL(7, '액슬', group, new THREE.Vector3(0.28, 0.012, 0), 20, -34);
+  addL(4, '스파이더 피니언', caseG, new THREE.Vector3(0, 0.045, 0), -90, -100);
+  addL(5, '사이드 기어 (우)', group, new THREE.Vector3(0.04, 0, 0.04), 100, 85);
+  addL(6, '사이드 기어 (좌)', group, new THREE.Vector3(-0.04, 0, 0.04), -110, 90);
+  addL(7, '액슬', group, new THREE.Vector3(0.17, 0.012, 0), 20, -34);
   addL(8, '좌측 바퀴', group, new THREE.Vector3(-WHEEL_X + 0.1, WHEEL_R + 0.01, 0), 24, -24);
   addL(9, '우측 바퀴', group, new THREE.Vector3(WHEEL_X - 0.1, WHEEL_R + 0.01, 0), -24, -24);
   // key labels: ring gear, spider pinion, side gears, wheel rpm
@@ -526,7 +528,7 @@ export async function createSectionC(): Promise<Section> {
   return {
     id: 'diff',
     group,
-    cam: { pos: [0.1, 0.32, 1.05], target: [0, 0, 0] },
+    cam: { pos: [0.05, 0.27, 0.76], target: [0, -0.045, 0] },
     gridY: -WHEEL_R - 0.002,
     panel,
     controls: [scnWrap],

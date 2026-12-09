@@ -750,6 +750,7 @@ export default function create(): Page {
       updateTips(dt);
       if (terrain.hasDirty) terrain.flush();
       truck.update();
+      truck.setGuide(S.load, vTip, t);
       updateTruckPhase(dt);
       sky.follow(v.camera.position);
       if (!S.done && S.phase === 'ready' && S.truckLoad >= MISSION.target) complete();
