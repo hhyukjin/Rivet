@@ -175,11 +175,11 @@ export class LoaderModel {
     const glassMat = glass({ opacity: 0.42 });
 
     // ------------------------------------------------------------ rear frame
-    box(root, 1.5, 0.5, 3.1, dark, 0, 0.95, -0.15); // chassis
+    box(root, 1.5, 0.5, 2.9, dark, 0, 0.95, -0.05); // chassis (ends 0.2 m behind the hinge so the front frame can swing +-40 deg)
     cylX(root, 0.13, 2.2, hubMat, 0, GEO.wheelR, 0); // rear axle
     box(root, 0.9, 0.42, 0.7, dark, 0, 0.72, 0); // axle housing
     // fork around the hinge: upper & lower plates
-    for (const y of [0.62, 1.36]) box(root, 1.1, 0.12, 0.95, yellow, 0, y, -1.45);
+    for (const y of [0.55, 1.45]) box(root, 1.1, 0.12, 0.73, yellow, 0, y, -1.365);
     // engine hood + counterweight
     box(root, 1.9, 1.05, 1.75, yellow, 0, 1.95, 1.45);
     box(root, 1.5, 0.12, 1.2, dark, 0, 2.52, 1.5); // vent grille
@@ -227,8 +227,8 @@ export class LoaderModel {
     // ------------------------------------------------------------ front frame (origin = hinge pin, ground level)
     const hingePin = addMesh(front, new THREE.CylinderGeometry(0.13, 0.13, 1.15, 16), pinMat, 0, 0.99, 0);
     hingePin.castShadow = true;
-    box(front, 1.3, 0.78, 2.1, yellow, 0, 1.0, -1.1); // frame body
-    box(front, 0.9, 0.5, 0.8, dark, 0, 1.0, -0.4);
+    box(front, 1.3, 0.78, 1.7, yellow, 0, 1.0, -1.3); // frame body (starts 0.45 m ahead of the hinge)
+    box(front, 0.9, 0.5, 0.8, dark, 0, 1.0, -0.8);
     cylX(front, 0.13, 2.2, hubMat, 0, GEO.wheelR, -GEO.Lf); // front axle
     box(front, 0.9, 0.42, 0.7, dark, 0, 0.72, -GEO.Lf);
     for (const sx of [-1, 1]) box(front, 0.7, 0.07, 1.9, dark, sx * 1.1, 1.72, -GEO.Lf); // fenders
