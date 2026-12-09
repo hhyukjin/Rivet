@@ -319,7 +319,8 @@ export default function create(): Page {
         const x = Math.max(0, (opr - 1) / 35);
         const p3 = P0 * opr;
         const p4 = p3 * 0.95;
-        const T = [15, 15 + 3 * sim.n1 * sim.n1, sim.tc, sim.tb, sim.egt, 15 + (sim.egt - 15) * 0.96];
+        // st2: static temp drops slightly with the ~2 % static-pressure drop at the fan face; st9: reheat adds ~1,000 K when the afterburner is lit
+        const T = [15, 15 - 2 * sim.n1 * sim.n1, sim.tc, sim.tb, sim.egt, 15 + (sim.egt - 15) * 0.96 + 1000 * sim.ab];
         const P = [P0, P0 * (1 - 0.02 * sim.n1 * sim.n1), p3, p4, P0 * (1 + 0.45 * x), P0 * (1 + 0.3 * x)];
         for (let i = 0; i < stEls.length; i++) {
           stEls[i].tv.textContent = `${T[i].toFixed(0)}°C`;

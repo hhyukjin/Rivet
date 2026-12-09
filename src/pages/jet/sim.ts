@@ -93,7 +93,8 @@ export class EngineSim {
         if (this.startT < 1.8) {
           // starter motor spins N2 up to 20 %
           this.n2 = 0.2 * easeInOut(this.startT / 1.8);
-          this.n1 = this.n2 * 0.35;
+          // free-turbine turboprop: prop/power turbine barely turn until gas flows after light-off
+          this.n1 = this.n2 * (this.type === 'turboprop' ? 0.05 : 0.35);
           this.lit = false;
           this.fuelOn = 0;
         } else {
@@ -132,7 +133,7 @@ export class EngineSim {
     const n25 = Math.pow(this.n2, 2.5);
     const egtT =
       this.type === 'turbojet'
-        ? 15 + this.fuelOn * (330 + 640 * n25 + 130 * this.ab)
+        ? 15 + this.fuelOn * (330 + 640 * n25) // EGT is measured before the afterburner; the variable nozzle opens so it does not rise
         : this.type === 'turboprop'
           ? 15 + this.fuelOn * (240 + 470 * n25)
           : 15 + this.fuelOn * (285 + 560 * n25);

@@ -11,6 +11,9 @@ export const RATIO_D = 18;
 export const DIESEL_K = 1.35;
 export const CUTOFF = 2.3;
 
+/** Exhaust valve opening (deg of cycle, 0 = firing TDC) — matches EX_CENTER 250 − 130 in scene.ts. */
+const EVO = 120;
+
 export type FuelMode = 'gasoline' | 'diesel';
 export const ratioOf = (mode: FuelMode): number => (mode === 'diesel' ? RATIO_D : RATIO);
 
@@ -31,8 +34,9 @@ function pressureDiesel(alpha: number, v: number): number {
     if (alpha < 706) return p;
     return p * (1 + (DIESEL_K - 1) * smoothstep(-14, 4, alpha - 720));
   }
-  if (alpha < 180) return Math.max(expand(v), p);
-  return 1 + (expand(v) - 1) * (1 - smoothstep(180, 200, alpha));
+  // expansion; blow-down starts at exhaust-valve opening (EVO 120°) and reaches ~1 bar by 200°
+  const pe = alpha < 180 ? Math.max(expand(v), p) : expand(v);
+  return 1 + (pe - 1) * (1 - smoothstep(EVO, 200, alpha));
 }
 
 /** Cylinder pressure (bar) for cycle angle `alpha` (deg, 0 = firing TDC) and volume ratio `v`. */
@@ -45,9 +49,9 @@ export function pressure(alpha: number, v: number, mode: FuelMode = 'gasoline'):
     if (alpha < 704) return p;
     return p * (1 + (BURN - 1) * smoothstep(-8, 15, alpha - 720));
   }
-  if (alpha < 180) return p * (1 + (BURN - 1) * smoothstep(-8, 15, alpha));
-  // blow-down 180..200
-  return 1 + (p * BURN - 1) * (1 - smoothstep(180, 200, alpha));
+  // expansion; blow-down starts at exhaust-valve opening (EVO 120°) and reaches ~1 bar by 200°
+  const pe = alpha < 180 ? p * (1 + (BURN - 1) * smoothstep(-8, 15, alpha)) : p * BURN;
+  return 1 + (pe - 1) * (1 - smoothstep(EVO, 200, alpha));
 }
 
 /** Flat [v, P, ...] polylines for the static cycle outline. */

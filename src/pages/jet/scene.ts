@@ -1004,7 +1004,7 @@ export async function buildJet(): Promise<JetModel> {
       case 'nozzle':
         return sim.egt * 0.95;
       case 'afterburner':
-        return sim.egt * (0.9 + 0.2 * sim.ab);
+        return sim.egt * 0.9 + 1000 * sim.ab; // reheat ~1,700–2,000 °C when lit
       default:
         return 15;
     }
