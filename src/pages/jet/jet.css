@@ -1,0 +1,39 @@
+/* Turbofan page specific styles */
+.jet-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-family: var(--font-mono); font-size: 11px; color: var(--text-2); }
+.jet-legend i { display: inline-block; width: 10px; height: 3px; margin-right: 5px; vertical-align: middle; border-radius: 1px; }
+.jet-legend .is-cur { color: var(--text); font-weight: 600; }
+.jet-seg { margin-top: 8px; font-family: var(--font-mono); font-size: 12px; color: var(--text-2); display: flex; justify-content: space-between; gap: 8px; }
+.jet-seg b { color: var(--accent); font-weight: 600; }
+.jet-note { margin-top: 8px; font-size: 12px; color: var(--muted); }
+.jet-svg { width: 100%; height: auto; display: block; margin: 4px 0 10px; }
+.jet-svg text { font-family: var(--font-mono); font-size: 9.5px; fill: var(--text-2); }
+.jet-svg .big { font-size: 15px; font-weight: 600; fill: var(--text); }
+.jet-part-name { margin-bottom: 6px; }
+.jet-part-hint { font-size: 13px; color: var(--muted); }
+.jet-stage-body p { margin-top: 6px; }
+.jet-stage-body h3 { margin-bottom: 4px; }
+.kv + p, p + .kv { margin-top: 8px; }
+
+.jet-keys { margin-top: 10px; padding: 8px 10px; border-left: 2px solid var(--accent); background: rgba(255,255,255,0.03); font-size: 12.5px; }
+.jet-keys b { font-family: var(--font-mono); font-size: 11px; color: var(--accent); letter-spacing: 0.06em; }
+.jet-keys ul { margin: 4px 0 0; padding-left: 16px; color: var(--text-2); }
+.jet-keys li { margin-top: 2px; }
+.jet-stations { display: flex; gap: 2px; padding: 3px; font-family: var(--font-mono); font-size: 10.5px; background: rgba(20, 26, 30, 0.82); border: 1px solid var(--line); border-radius: var(--radius-sm); backdrop-filter: blur(6px); }
+.jet-st { display: flex; flex-direction: column; min-width: 62px; padding: 3px 6px; border-radius: 3px; color: var(--text-2); border: 1px solid transparent; transition: background var(--t), border-color var(--t); }
+.jet-st b { color: var(--muted); font-weight: 600; font-size: 10px; }
+.jet-st.is-hi { background: rgba(255, 122, 26, 0.14); border-color: var(--accent); color: var(--text); }
+.jet-st.is-hi b { color: var(--accent); }
+@media (max-width: 900px) { .jet-st { min-width: 50px; padding: 2px 4px; } }
+@media (max-width: 600px) { .jet-stations { max-width: calc(100vw - 20px); overflow-x: auto; } .jet-st { flex: none; } }
+
+.jet-mix-head { margin-top: 12px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); letter-spacing: 0.06em; }
+.jet-mix-bar { display: flex; height: 10px; margin-top: 4px; border-radius: 2px; overflow: hidden; background: rgba(255,255,255,0.06); }
+.jet-mix-a { background: #4FC3F7; transition: width 0.2s; }
+.jet-mix-b { background: #FF7A1A; transition: width 0.2s; }
+.jet-mix-label { margin-top: 4px; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2); }
+.jet-ab { margin-top: 10px; }
+.jet-cmp { width: 100%; border-collapse: collapse; font-size: 11.5px; table-layout: fixed; }
+.jet-cmp th, .jet-cmp td { padding: 5px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; color: var(--text-2); transition: background var(--t); }
+.jet-cmp th:first-child { width: 22%; color: var(--muted); font-family: var(--font-mono); font-weight: 600; font-size: 10.5px; }
+.jet-cmp thead th, .jet-cmp tr:first-child th { color: var(--text); font-weight: 600; }
+.jet-cmp .is-cur { background: rgba(255, 122, 26, 0.14); color: var(--text); }

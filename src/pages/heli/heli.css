@@ -1,0 +1,88 @@
+/* Helicopter rotor & swashplate page (#/heli) */
+.hel-cockpit {
+  position: absolute; left: 16px; bottom: 96px; z-index: 5; width: 232px;
+  display: flex; flex-direction: column; gap: 10px; padding: 12px;
+  background: rgba(20, 26, 30, 0.88); border: 1px solid var(--line-strong); border-radius: var(--radius);
+  backdrop-filter: blur(8px);
+}
+.hel-cp-row { display: flex; gap: 14px; justify-content: space-between; }
+.hel-cp-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.hel-cp-title { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; color: var(--muted); }
+.hel-cp-col b { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--text); }
+.hel-lever { position: relative; width: 44px; height: 112px; touch-action: none; cursor: ns-resize; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); }
+.hel-lever:focus-visible, .hel-pad:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hel-lever-rail { position: absolute; left: 50%; top: 10px; bottom: 10px; width: 4px; margin-left: -2px; background: var(--line-strong); border-radius: 2px; }
+.hel-lever-mid { position: absolute; left: 6px; right: 6px; top: 50%; height: 1px; background: var(--muted); }
+.hel-lever-knob { position: absolute; left: 4px; right: 4px; height: 20px; margin-top: -10px; background: var(--accent); border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,.5); pointer-events: none; }
+.hel-lever-knob::after { content: ''; position: absolute; left: 6px; right: 6px; top: 9px; height: 2px; background: #0d1013; }
+.hel-pad { position: relative; width: 112px; height: 112px; border-radius: 50%; touch-action: none; cursor: crosshair; background: radial-gradient(circle, var(--surface-3) 0, var(--surface-2) 70%); border: 1px solid var(--line-strong); }
+.hel-pad-h, .hel-pad-v { position: absolute; background: var(--line-strong); }
+.hel-pad-h { left: 8px; right: 8px; top: 50%; height: 1px; }
+.hel-pad-v { top: 8px; bottom: 8px; left: 50%; width: 1px; }
+.hel-pad-t { position: absolute; font-size: 10px; color: var(--muted); pointer-events: none; }
+.hel-pad-n { top: 3px; left: 50%; transform: translateX(-50%); }
+.hel-pad-s { bottom: 3px; left: 50%; transform: translateX(-50%); }
+.hel-pad-w { left: 5px; top: 50%; transform: translateY(-50%); }
+.hel-pad-e { right: 5px; top: 50%; transform: translateY(-50%); }
+.hel-pad-knob { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(255,122,26,.25), 0 2px 6px rgba(0,0,0,.5); pointer-events: none; left: 50%; top: 50%; }
+.hel-pedal { min-width: 0; }
+.hel-keys { font-family: var(--font-mono); font-size: 10px; line-height: 1.5; color: var(--muted); }
+.hel-group { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.hel-sep { width: 1px; align-self: stretch; min-height: 24px; background: var(--line-strong); }
+.control-bar { width: max-content; max-width: calc(100% - 32px); }
+.control-bar .btn-sm { padding-inline: 9px; white-space: nowrap; }
+.control-bar .toggle { white-space: nowrap; }
+.control-bar .field { min-width: 150px; }
+@media (max-width: 1100px) { .hel-sep { display: none; } }
+@media (max-width: 900px) { .hel-cockpit { display: none; } }
+
+.hel-pnote { padding: 8px 10px; border-left: 2px solid var(--accent); background: var(--surface-2); font-size: 12.5px; color: var(--text-2); margin-bottom: 12px; }
+.hel-ctl { padding: 8px 0; border-top: 1px solid var(--line); }
+.hel-ctl h3 { font-size: 13.5px; margin-bottom: 3px; }
+.hel-live { margin-top: 6px; font-family: var(--font-mono); font-size: 11.5px; color: var(--accent); line-height: 1.5; word-break: keep-all; }
+.hel-sub { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; color: var(--muted); margin: 6px 0; }
+.hel-servos { border-top: 1px solid var(--line); padding-top: 8px; }
+.hel-srow { display: grid; grid-template-columns: 96px 1fr 72px; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); padding: 3px 0; }
+.hel-srow b { font-family: var(--font-mono); font-size: 11.5px; text-align: right; color: var(--text); font-weight: 600; }
+.hel-strack { position: relative; height: 8px; background: var(--surface-3); border-radius: 2px; }
+.hel-strack i { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--text-2); }
+.hel-sfill { position: absolute; top: 0; bottom: 0; background: var(--accent); border-radius: 2px; left: 50%; width: 0; }
+.hel-note { margin-top: 6px; font-size: 12px; color: var(--muted); }
+
+.hel-legend { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; font-size: 11.5px; color: var(--text-2); }
+.hel-legend i { display: inline-block; width: 14px; height: 3px; margin-right: 7px; vertical-align: middle; }
+.hel-dial { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+.hel-dial-box { flex: none; width: 150px; height: 150px; }
+.hel-dial-svg { width: 100%; height: 100%; display: block; }
+.hd-ring { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1.5; }
+.hd-tick { stroke: var(--line-strong); stroke-width: 1; }
+.hd-text { font-family: var(--font-mono); font-size: 6px; fill: var(--muted); text-anchor: middle; }
+.hd-text.hd-l { text-anchor: start; }
+.hd-text.hd-r { text-anchor: end; }
+.hd-heli { fill: var(--surface-3); stroke: var(--line-strong); stroke-width: 1; }
+.hd-blade { stroke: var(--line-strong); stroke-width: 2; stroke-linecap: round; }
+.hd-blade1 { stroke: #FFFFFF; stroke-width: 3; stroke-linecap: round; }
+.hd-mp { fill: #FF7A1A; stroke: #0D1013; stroke-width: 1; }
+.hd-mf { fill: #4FC3F7; stroke: #0D1013; stroke-width: 1; }
+.hd-mpt { fill: #FF7A1A; font-weight: 600; }
+.hd-mft { fill: #4FC3F7; font-weight: 600; }
+.hd-arc { fill: none; stroke: var(--text-2); stroke-width: 1.2; stroke-dasharray: 2 2; }
+.hd-low { stroke: var(--accent-2); stroke-width: 2; stroke-linecap: round; marker-end: none; }
+.hd-hub { fill: var(--text); }
+.hel-dial-read { display: grid; gap: 6px; font-family: var(--font-mono); min-width: 0; }
+.hel-dial-read small { display: block; font-size: 10px; color: var(--muted); }
+.hel-dial-read b { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.hel-dial-read b.o { color: #FF7A1A; }
+.hel-dial-read b.c { color: #4FC3F7; }
+.hel-fit { margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+.hel-steps { margin: 10px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--text-2); }
+.hel-steps li { margin-top: 5px; padding-left: 2px; }
+.hel-note2 { margin-top: 10px; padding: 8px 10px; border-left: 2px solid var(--cold); background: var(--surface-2); font-size: 12px; color: var(--text-2); }
+.part-name { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.part-name small { font-family: var(--font-mono); color: var(--muted); font-size: 11px; letter-spacing: 0.08em; }
+.part-card .kv { margin: 10px 0; }
+.part-card .kv dd { text-align: left; font-family: var(--font-sans); }
+.part-fact { margin-top: 10px; padding: 9px 11px; border-left: 2px solid var(--accent); background: var(--surface-2); font-size: 12.5px; color: var(--text-2); }
+.part-fact b { display: block; margin-bottom: 2px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.12em; color: var(--accent); }
+.hel-cam { position: absolute; top: 12px; right: 12px; z-index: 5; display: flex; gap: 6px; padding: 5px; background: rgba(20, 26, 30, 0.88); border: 1px solid var(--line-strong); border-radius: var(--radius); backdrop-filter: blur(8px); }
+@media (max-width: 600px) { .hel-cam { top: 134px; right: 10px; } .hel-cam .btn { height: 30px; padding: 0 8px; font-size: 12px; } }

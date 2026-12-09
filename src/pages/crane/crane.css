@@ -1,0 +1,155 @@
+/* Tower crane simulator page (scoped by .cr-page) */
+.cr-page .stage { touch-action: none; }
+.cr-page .canvas-host canvas { touch-action: none; }
+
+/* ---- joysticks ---- */
+.cr-joys { position: absolute; left: 18px; right: 18px; bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 5; }
+.cr-joy { display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.cr-joy-title { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; color: var(--muted); }
+.cr-joy-base {
+  position: relative; width: 132px; height: 132px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(35, 45, 51, 0.88) 0 38%, rgba(20, 26, 30, 0.82) 70%);
+  border: 1px solid var(--line-strong); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  touch-action: none; cursor: grab; pointer-events: auto; user-select: none;
+}
+.cr-joy-base.is-held { border-color: var(--accent); cursor: grabbing; }
+.cr-joy-base::before, .cr-joy-base::after { content: ''; position: absolute; background: var(--line); }
+.cr-joy-base::before { left: 50%; top: 12%; bottom: 12%; width: 1px; }
+.cr-joy-base::after { top: 50%; left: 12%; right: 12%; height: 1px; }
+.cr-joy-knob {
+  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffa04f, var(--accent) 60%, #b84e00);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5); pointer-events: none; z-index: 2;
+}
+.cr-joy-l { position: absolute; font-size: 9px; max-width: 40px; text-align: center; line-height: 1.1; color: var(--text-2); pointer-events: none; z-index: 1; }
+.cr-joy-up { top: 4px; left: 50%; transform: translateX(-50%); }
+.cr-joy-down { bottom: 4px; left: 50%; transform: translateX(-50%); }
+.cr-joy-left { left: 4px; top: 50%; transform: translateY(-50%); }
+.cr-joy-right { right: 4px; top: 50%; transform: translateY(-50%); }
+
+/* ---- on-screen buttons ---- */
+.cr-pad { position: absolute; left: 18px; bottom: 196px; display: flex; flex-direction: column; gap: 4px; z-index: 5; }
+.cr-pad-grp { display: flex; flex-direction: column; gap: 4px; }
+.cr-pad-t { display: none; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.08em; color: var(--muted); text-align: center; }
+.cr-pad-row { display: flex; gap: 4px; }
+.cr-pad-btn {
+  display: flex; align-items: center; justify-content: center; min-width: 78px; height: 40px; padding: 0 8px; font-size: 12px; font-weight: 500; line-height: 1.15; text-align: center; color: var(--text);
+  background: rgba(20, 26, 30, 0.88); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  cursor: pointer; touch-action: none; user-select: none;
+}
+.cr-pad-btn:hover { border-color: var(--accent); }
+.cr-pad-btn.is-held { background: var(--accent); color: #0d1013; border-color: var(--accent); }
+.cr-hook-btn {
+  position: absolute; right: 18px; bottom: 196px; padding: 9px 14px; z-index: 5;
+  font-family: var(--font-mono); font-size: 12px; color: var(--text);
+  background: rgba(20, 26, 30, 0.9); border: 1px solid var(--accent); border-radius: var(--radius-sm); cursor: pointer;
+}
+.cr-hook-btn:hover, .cr-hook-btn:active { background: var(--accent); color: #0d1013; }
+
+/* ---- banner + event toast ---- */
+.cr-banner {
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 8; max-width: min(560px, 70%);
+  padding: 8px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; text-align: center;
+  background: rgba(20, 26, 30, 0.94); border: 1px solid var(--warm); color: var(--warm);
+  opacity: 0; pointer-events: none; transition: opacity var(--t);
+}
+.cr-banner[data-level='1'], .cr-banner[data-level='2'] { opacity: 1; }
+.cr-banner[data-level='2'] { border-color: var(--hot); color: #fff; background: rgba(120, 24, 10, 0.92); animation: cr-blink 0.9s infinite; }
+@keyframes cr-blink { 50% { box-shadow: 0 0 0 4px rgba(255, 77, 46, 0.35); } }
+.cr-evtoast {
+  position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 8; padding: 6px 14px;
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--text); border-radius: var(--radius-sm);
+  background: rgba(20, 26, 30, 0.94); border: 1px solid var(--line-strong);
+  opacity: 0; pointer-events: none; transition: opacity var(--t);
+}
+.cr-evtoast[data-show='true'] { opacity: 1; }
+.cr-evtoast[data-bad='true'] { border-color: var(--hot); color: var(--hot); }
+
+/* ---- help overlay ---- */
+.cr-help {
+  position: absolute; top: 16px; right: 16px; width: 270px; padding: 12px 14px 14px; z-index: 7;
+  background: rgba(20, 26, 30, 0.92); border: 1px solid var(--line-strong); border-radius: var(--radius);
+  backdrop-filter: blur(8px); font-size: 12.5px; color: var(--text-2);
+  opacity: 0; transform: translateY(-6px); pointer-events: none; transition: opacity var(--t), transform var(--t);
+}
+.cr-help[data-open='true'] { opacity: 1; transform: none; pointer-events: auto; }
+.cr-help-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.cr-help-head b { font-size: 13px; color: var(--text); }
+.cr-help-sub { font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+.cr-help-grid { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; align-items: center; }
+.cr-help-note { margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+.cr-help-close { position: absolute; top: 8px; right: 10px; display: none; }
+.cr-page kbd {
+  display: inline-block; min-width: 28px; padding: 1px 7px; text-align: center; font-family: var(--font-mono); font-size: 11.5px;
+  color: var(--text); background: var(--surface-3); border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; white-space: nowrap;
+}
+
+/* ---- completion toast ---- */
+.cr-toast {
+  position: absolute; top: 22%; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 22px 34px; text-align: center; background: rgba(20, 26, 30, 0.95); border: 1px solid var(--accent); border-radius: var(--radius);
+  box-shadow: 0 0 0 4px var(--accent-soft), 0 20px 60px rgba(0, 0, 0, 0.6); z-index: 9; animation: cr-pop 360ms var(--ease);
+}
+.cr-toast b { font-size: 24px; color: var(--accent); }
+.cr-toast span { font-family: var(--font-mono); font-size: 13px; color: var(--text-2); }
+@keyframes cr-pop { from { opacity: 0; transform: translate(-50%, 12px) scale(0.96); } to { opacity: 1; transform: translateX(-50%); } }
+
+/* ---- rail ---- */
+.cr-page .card-body { display: flex; flex-direction: column; gap: 12px; }
+.cr-steps { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text-2); display: flex; flex-direction: column; gap: 4px; }
+.cr-ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text-2); display: flex; flex-direction: column; gap: 5px; }
+.cr-note { font-size: 12px !important; color: var(--muted) !important; }
+.cr-tip { font-weight: 500; }
+.cr-loads { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
+.cr-loads li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.cr-loads em { font-style: normal; font-family: var(--font-mono); color: var(--muted); }
+.cr-ls { font-family: var(--font-mono); font-size: 11px; color: var(--text-2); min-width: 64px; text-align: right; }
+.cr-ls[data-s='ok'] { color: var(--ok); }
+.cr-ls[data-s='carry'] { color: var(--accent); }
+.cr-gauges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cr-lmi-msg { text-align: center; font-size: 12.5px; font-weight: 500; padding: 6px; border-radius: var(--radius-sm); border: 1px solid var(--line); color: var(--ok); }
+.cr-lmi-msg[data-level='1'] { color: var(--warm); border-color: var(--warm); }
+.cr-lmi-msg[data-level='2'] { color: var(--hot); border-color: var(--hot); }
+.cr-part { border-top: 1px solid var(--line); padding: 7px 0; }
+.cr-part:first-of-type { border-top: 0; padding-top: 0; }
+.cr-part summary { cursor: pointer; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 500; list-style: none; }
+.cr-part summary::-webkit-details-marker { display: none; }
+.cr-part summary small { font-family: var(--font-mono); font-size: 10px; color: var(--muted); text-align: right; }
+.cr-part[open] summary { color: var(--accent); }
+.cr-part p { margin-top: 6px; }
+
+/* seesaw */
+.cr-see svg { width: 100%; height: auto; display: block; }
+.se-pivot { fill: var(--line-strong); }
+.se-ground { stroke: var(--line); stroke-width: 1; }
+.se-beam { fill: var(--accent-2); }
+.se-cw { fill: var(--surface-3); stroke: var(--text-2); stroke-width: 1.5; }
+.se-ld { fill: var(--accent); stroke: var(--text); stroke-width: 1; }
+.se-ld.warn { fill: var(--warm); }
+.se-ld.bad { fill: var(--hot); }
+.se-rope { stroke: var(--text-2); stroke-width: 1.2; }
+.se-t { font-family: var(--font-mono); font-size: 10px; fill: var(--text); }
+.se-t.dim { fill: var(--muted); font-size: 9px; }
+
+@media (max-width: 900px) {
+  .cr-joy-base { width: 104px; height: 104px; }
+  .cr-joy-knob { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
+  .cr-joy-l { font-size: 8px; max-width: 30px; }
+  .cr-joys { bottom: 66px; left: 10px; right: 10px; }
+  .cr-pad { left: 10px; bottom: 202px; gap: 3px; }
+  .cr-pad-btn { min-width: 50px; height: 36px; padding: 0 4px; font-size: 11px; }
+  .cr-hook-btn { right: 10px; bottom: 202px; }
+  .cr-page[data-rail='closed'] .control-bar { bottom: 202px; left: auto; right: 10px; transform: none; max-width: calc(100% - 180px); }
+  .cr-help { top: auto; bottom: 330px; right: 10px; width: 230px; }
+  .cr-help-close { display: block; }
+  .cr-help-sub { display: none; }
+}
+
+/* desktop (fine pointer): keyboard + joysticks suffice; the touch button pad would crowd the joystick labels */
+@media (pointer: fine) { .cr-pad { display: none; } }
+/* coarse pointers: keep clear spacing above the joystick area */
+@media (pointer: coarse) { .cr-pad { bottom: 216px; } }
+
+@media (max-width: 600px) {
+  .cr-page[data-rail='closed'] .control-bar { top: 104px; bottom: auto; left: 10px; right: 10px; transform: none; width: auto; max-width: none; }
+}

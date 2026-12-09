@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0D1013" />
+    <meta name="description" content="RIVET — 엔진, 제트 엔진, 굴착기의 작동 원리를 3D로 체험하는 인터랙티브 기계 도감" />
+    <title>RIVET — 움직이는 기계의 원리</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230D1013'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23FF7A1A'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="nav">
+      <a class="brand" href="#/" aria-label="RIVET 홈">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-word">RIVET</span>
+      </a>
+      <nav class="nav-links" aria-label="주 메뉴">
+        <a href="#/engine" data-route="/engine">엔진</a>
+        <a href="#/jet" data-route="/jet">제트 엔진</a>
+        <a href="#/gears" data-route="/gears">기어</a>
+        <a href="#/heli" data-route="/heli">헬리콥터</a>
+        <a href="#/excavator" data-route="/excavator">굴착기</a>
+        <a href="#/loader" data-route="/loader">휠로더</a>
+        <a href="#/crane" data-route="/crane">크레인</a>
+        <a href="#/glossary" data-route="/glossary" class="nav-aux">용어</a>
+      </nav>
+      <button type="button" class="nav-sound" id="sound-toggle" aria-pressed="false" aria-label="사운드 켜기" title="사운드 켜기">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" fill-opacity="0.18" />
+          <path class="snd-on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+          <path class="snd-off" d="M16 9.5l5 5M21 9.5l-5 5" />
+        </svg>
+      </button>
+    </header>
+    <main id="app"></main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

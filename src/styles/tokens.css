@@ -1,0 +1,33 @@
+/* RIVET design tokens — "Engineering Blueprint, Dark" */
+:root {
+  --bg: #0d1013;
+  --surface: #141a1e;
+  --surface-2: #1b2328;
+  --surface-3: #232d33;
+  --line: #2a353c;
+  --line-strong: #3a4850;
+  --text: #e9eef1;
+  --text-2: #aeb9c0;
+  --muted: #76838c;
+
+  --accent: #ff7a1a; /* safety orange */
+  --accent-2: #ffc21a; /* caution yellow */
+  --accent-soft: rgba(255, 122, 26, 0.14);
+  --cold: #4fc3f7;
+  --warm: #ffb547;
+  --hot: #ff4d2e;
+  --exhaust: #9aa3a8;
+  --ok: #7bd389;
+
+  --radius: 10px;
+  --radius-sm: 6px;
+
+  --font-sans: 'IBM Plex Sans KR', system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --rail-w: 380px;
+  --nav-h: 56px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --t: 180ms var(--ease);
+}

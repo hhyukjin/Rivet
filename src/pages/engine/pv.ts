@@ -1,0 +1,84 @@
+import { clamp, smoothstep } from '../../core/math';
+
+/** Ideal Otto cycle (γ = 1.3, r = 10.5) used for the live P-V diagram. P in bar, v = V / V_clearance. */
+export const GAMMA = 1.3;
+export const RATIO = 10.5;
+/** Pressure multiplier from combustion (constant-volume heat addition). */
+export const BURN = 2.8;
+
+/** Diesel (dual / Sabathe) cycle: r = 18, constant-volume rise ×DIESEL_K, then constant pressure up to v = CUTOFF. */
+export const RATIO_D = 18;
+export const DIESEL_K = 1.35;
+export const CUTOFF = 2.3;
+
+export type FuelMode = 'gasoline' | 'diesel';
+export const ratioOf = (mode: FuelMode): number => (mode === 'diesel' ? RATIO_D : RATIO);
+
+const compR = (r: number, v: number): number => Math.pow(r / v, GAMMA);
+const comp = (v: number): number => compR(RATIO, v);
+
+/** Volume ratio v (1 at TDC … ratio at BDC) from normalised piston displacement 0..1. */
+export const volume = (disp01: number, mode: FuelMode = 'gasoline'): number => 1 + (ratioOf(mode) - 1) * clamp(disp01, 0, 1);
+
+function pressureDiesel(alpha: number, v: number): number {
+  const R = RATIO_D;
+  const pk = compR(R, 1) * DIESEL_K;
+  const expand = (vv: number): number => (vv <= CUTOFF ? pk : pk * Math.pow(CUTOFF / vv, GAMMA));
+  if (alpha >= 360 && alpha < 540) return 1;
+  if (alpha >= 200 && alpha < 360) return 1;
+  const p = compR(R, v);
+  if (alpha >= 540) {
+    if (alpha < 706) return p;
+    return p * (1 + (DIESEL_K - 1) * smoothstep(-14, 4, alpha - 720));
+  }
+  if (alpha < 180) return Math.max(expand(v), p);
+  return 1 + (expand(v) - 1) * (1 - smoothstep(180, 200, alpha));
+}
+
+/** Cylinder pressure (bar) for cycle angle `alpha` (deg, 0 = firing TDC) and volume ratio `v`. */
+export function pressure(alpha: number, v: number, mode: FuelMode = 'gasoline'): number {
+  if (mode === 'diesel') return pressureDiesel(alpha, v);
+  if (alpha >= 360 && alpha < 540) return 1; // intake
+  if (alpha >= 200 && alpha < 360) return 1; // exhaust
+  const p = comp(v);
+  if (alpha >= 540) {
+    if (alpha < 704) return p;
+    return p * (1 + (BURN - 1) * smoothstep(-8, 8, alpha - 720));
+  }
+  if (alpha < 180) return p * (1 + (BURN - 1) * smoothstep(-8, 8, alpha));
+  // blow-down 180..200
+  return 1 + (p * BURN - 1) * (1 - smoothstep(180, 200, alpha));
+}
+
+/** Flat [v, P, ...] polylines for the static cycle outline. */
+export function cyclePath(n = 48): number[] {
+  const pts: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    const v = RATIO + (1 - RATIO) * (i / n);
+    pts.push(v, comp(v));
+  }
+  pts.push(1, comp(1) * BURN);
+  for (let i = 1; i <= n; i++) {
+    const v = 1 + (RATIO - 1) * (i / n);
+    pts.push(v, comp(v) * BURN);
+  }
+  return pts;
+}
+
+/** Static outline of the diesel (Sabathe) cycle. */
+export function cyclePathDiesel(n = 48): number[] {
+  const R = RATIO_D;
+  const pk = compR(R, 1) * DIESEL_K;
+  const pts: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    const v = R + (1 - R) * (i / n);
+    pts.push(v, compR(R, v));
+  }
+  pts.push(1, pk); // constant-volume heat addition
+  pts.push(CUTOFF, pk); // constant-pressure heat addition
+  for (let i = 1; i <= n; i++) {
+    const v = CUTOFF + (R - CUTOFF) * (i / n);
+    pts.push(v, pk * Math.pow(CUTOFF / v, GAMMA));
+  }
+  return pts;
+}
