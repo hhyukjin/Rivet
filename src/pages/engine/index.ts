@@ -6,7 +6,7 @@ import { Viewer } from '../../core/Viewer';
 import { DEG, clamp, damp } from '../../core/math';
 import { createLayout, hudTag, isPhone, type PageLayout } from '../../ui/layout';
 import { button, card, h, icons, iconButton, phaseStepper, segmented, slider, toggle } from '../../ui/controls';
-import { MiniChart } from '../../ui/chart';
+import { MiniChart, type ChartPath } from '../../ui/chart';
 import { buildEngine, type EngineScene } from './scene';
 import { quiz } from '../../ui/quiz';
 import { COMPARE_ROWS, INJECTOR, PV_NOTE, QUIZ, FIRING_NOTE, PARTS, PART_HINT, STROKES, STROKES_DIESEL, STROKE_NAMES, STROKE_START_DEG } from './content';
@@ -16,7 +16,11 @@ import './engine.css';
 const REAL_SCALE = 50; // learning rpm → "real" rpm readout
 const FIRING_SEQ = [0, 2, 3, 1]; // cylinders 1-3-4-2 (0-based)
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const STROKE_COLOR = ['#4FC3F7', '#FFC21A', '#FF4D2E', '#9AA3A8'];
+const STROKE_COLOR = ['#4FC3F7', '#FFB547', '#FF4D2E', '#9AA3A8'];
+const PV_TICKS = {
+  gasoline: { lin: [0, 20, 40, 60], log: [1, 2, 5, 10, 20, 50], linMax: 65, logMin: 0.7, logMax: 70, x: [1, 5, 10.5], xMax: 11 },
+  diesel: { lin: [0, 35, 70, 105, 140], log: [1, 3, 10, 30, 100], linMax: 140, logMin: 0.7, logMax: 160, x: [1, 6, 12, 18], xMax: 19 },
+};
 
 function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string> = {}): SVGElementTagNameMap[K] {
   const el = document.createElementNS(SVG_NS, tag);
@@ -104,6 +108,7 @@ export default function create(): Page {
         STROKES.map((s) => ({ label: s.name, sub: s.sub })),
         (i) => goStroke(i),
       );
+      stepper.el.querySelectorAll('button').forEach((b, i) => b.setAttribute('data-stroke', String(i)));
       const stepDesc = h('p', { class: 'eng-desc' });
       stepperCard.body.append(stepper.el, stepDesc);
 
@@ -148,7 +153,7 @@ export default function create(): Page {
       const fireCells = FIRING_SEQ.map((c) => {
         const b = h('b', { text: String(c + 1) });
         const s = h('span', { text: '—' });
-        const el = h('div', { class: 'fire-cell' }, [h('small', { text: 'CYL' }), b, s]);
+        const el = h('div', { class: 'fire-cell', attrs: { 'data-stroke': '0' } }, [h('small', { text: 'CYL' }), b, s]);
         return { c, el, s };
       });
       const fireNote = h('p', { class: 'fire-note', text: FIRING_NOTE });
@@ -157,14 +162,45 @@ export default function create(): Page {
 
       // P-V
       const pvCard = card('P-V 선도 · 1번 실린더', '06');
-      chart = new MiniChart({ xMin: 0, xMax: 11, yMin: 0, yMax: 65, xLabel: 'V / Vc', yLabel: 'P (bar)', grid: 4 });
+      let logP = false;
+      chart = new MiniChart({ xMin: 0, xMax: 11, yMin: 0, yMax: 65, xLabel: 'V / Vc', yLabel: 'P (bar)', grid: 4, xTicks: PV_TICKS.gasoline.x, yTicks: PV_TICKS.gasoline.lin });
       chart.setAriaLabel('1번 실린더의 압력-부피 선도');
-      chart.setPaths([
-        { points: [1, 1, RATIO, 1], color: '#76838C', width: 1, dash: [4, 4] },
-        { points: cyclePath(), color: '#FFC21A', width: 2, closed: true, fill: 'rgba(255, 122, 26, 0.14)' },
-      ]);
+      /** Cycle outline split into 4 stroke-coloured legs (+ pumping loop), plus an unstroked fill. */
+      const pvPaths = (d: boolean): ChartPath[] => {
+        const pts = d ? cyclePathDiesel() : cyclePath();
+        const nc = 49 * 2; // compression leg = first 49 points (n = 48)
+        const hot = pts.slice(nc - 2);
+        const rc = d ? RATIO_D : RATIO;
+        const pEx = pressure(300, 1, fuel);
+        const pIn = pressure(450, 1, fuel);
+        return [
+          { points: pts, color: 'rgba(0,0,0,0)', width: 1, closed: true, fill: d ? 'rgba(127, 214, 194, 0.12)' : 'rgba(255, 122, 26, 0.12)' },
+          { points: [1, pIn, rc, pIn], color: STROKE_COLOR[0], width: 1.75 },
+          { points: pts.slice(0, nc), color: STROKE_COLOR[1], width: 2 },
+          { points: hot, color: STROKE_COLOR[2], width: 2 },
+          { points: [hot[hot.length - 2], hot[hot.length - 1], rc, pEx, 1, pEx], color: STROKE_COLOR[3], width: 1.75 },
+        ];
+      };
+      const applyPvAxes = (): void => {
+        const t = PV_TICKS[fuel];
+        chart?.setBounds({ xMax: t.xMax, xTicks: t.x, yLog: logP, yMin: logP ? t.logMin : 0, yMax: logP ? t.logMax : t.linMax, yTicks: logP ? t.log : t.lin, yLabel: logP ? 'P (bar, log)' : 'P (bar)' });
+      };
+      const pvScale = segmented<'lin' | 'log'>({
+        ariaLabel: 'P축 스케일',
+        value: 'lin',
+        options: [
+          { value: 'lin', label: '선형 P' },
+          { value: 'log', label: '로그 P' },
+        ],
+        onChange: (m) => {
+          logP = m === 'log';
+          applyPvAxes();
+        },
+      });
+      const pvLive = h('p', { class: 'pv-live', attrs: { 'aria-live': 'off' }, text: 'P — bar · V/Vc — · 크랭크 —°' });
+      chart.setPaths(pvPaths(false));
       const pvNote = h('p', { class: 'pv-note', text: PV_NOTE.gasoline });
-      pvCard.body.append(chart.el, pvNote);
+      pvCard.body.append(chart.el, pvLive, h('div', { class: 'pv-tools' }, [h('span', { class: 'eng-lab', text: '축' }), pvScale.el]), pvNote);
 
       // gasoline vs diesel comparison
       const cmpCard = card('가솔린 vs 디젤', '07');
@@ -248,6 +284,7 @@ export default function create(): Page {
       const stepBtns = STROKE_NAMES.map((n, i) => {
         const b = button(n, () => goStroke(i));
         b.classList.add('btn-sm');
+        b.setAttribute('data-stroke', String(i));
         b.setAttribute('aria-label', `${n} 행정으로 이동 (1번 실린더)`);
         return b;
       });
@@ -256,7 +293,7 @@ export default function create(): Page {
       const tXray = mkToggle('X-ray', false, (c) => engine?.setXray(c));
       const tExp = mkToggle('분해도', false, (c) => {
         engine?.setExploded(c);
-        zoomTarget = c ? 1.7 : 1;
+        zoomTarget = c ? 2.1 : 1;
       });
       const labSeg = segmented<'core' | 'all' | 'off'>({
         ariaLabel: '라벨 표시',
@@ -351,11 +388,8 @@ export default function create(): Page {
         fuel = m;
         const d = m === 'diesel';
         engine?.setDiesel(d);
-        chart?.setBounds({ xMax: d ? 19 : 11, yMax: d ? 140 : 65 });
-        chart?.setPaths([
-          { points: [1, 1, d ? RATIO_D : RATIO, 1], color: '#76838C', width: 1, dash: [4, 4] },
-          { points: d ? cyclePathDiesel() : cyclePath(), color: d ? '#7FD6C2' : '#FFC21A', width: 2, closed: true, fill: d ? 'rgba(127, 214, 194, 0.14)' : 'rgba(255, 122, 26, 0.14)' },
-        ]);
+        applyPvAxes();
+        chart?.setPaths(pvPaths(d));
         pvNote.textContent = d ? PV_NOTE.diesel : PV_NOTE.gasoline;
         crVal.textContent = `${d ? RATIO_D : RATIO} : 1`;
         crSub.textContent = d ? '인젝터 · 압축 착화' : '점화 플러그 · 스파크 점화';
@@ -398,8 +432,8 @@ export default function create(): Page {
       engine = built;
       loading.el.remove();
       L.hud.append(...cylTags.map((t) => t.el), rpmTag.el);
-      V.camera.position.set(0.5, 0.36, 0.9);
-      V.controls.target.set(0.15, 0.17, 0);
+      V.controls.target.set(0.11, 0.11, 0);
+      V.camera.position.set(0.11, 0.11, 0).add(new THREE.Vector3(0.35, 0.19, 0.9).multiplyScalar(1.08));
       V.controls.update();
       const baseDist = V.camera.position.distanceTo(V.controls.target);
       engine.setCutaway(tCut.get());
@@ -470,6 +504,7 @@ export default function create(): Page {
       // ---------------------------------------------------------------- per-frame
       let lastDial = -1;
       let lastRpmText = '';
+      let lastLive = '';
       const strokeIdx = [-1, -1, -1, -1];
       const dir = new THREE.Vector3();
 
@@ -526,6 +561,7 @@ export default function create(): Page {
           if (s !== strokeIdx[c]) {
             strokeIdx[c] = s;
             cylTags[c].set(`CYL ${c + 1}`, STROKE_NAMES[s]);
+            cylTags[c].el.dataset.stroke = String(s);
           }
         }
         const rpmText = showReal ? `${Math.round(rpm * REAL_SCALE)} RPM (환산)` : `${rpm} rpm (학습용)`;
@@ -549,6 +585,7 @@ export default function create(): Page {
           const st = eng.stroke[f.c];
           const nm = STROKE_NAMES[st];
           if (f.s.textContent !== nm) f.s.textContent = nm;
+          f.el.dataset.stroke = String(st);
           f.el.classList.toggle('is-firing', st === 2);
         }
 
@@ -570,7 +607,13 @@ export default function create(): Page {
 
         // P-V dot (cylinder 1)
         const v = volume(eng.disp[0], fuel);
-        chart?.setDot(v, pressure(eng.alpha[0], v, fuel), STROKE_COLOR[s0]);
+        const pNow = pressure(eng.alpha[0], v, fuel);
+        chart?.setDot(v, pNow, STROKE_COLOR[s0]);
+        const lt = `P ${pNow.toFixed(1)} bar · V/Vc ${v.toFixed(2)} · 크랭크 ${Math.round(eng.alpha[0])}°`;
+        if (lt !== lastLive) {
+          lastLive = lt;
+          pvLive.textContent = lt;
+        }
       });
     },
 

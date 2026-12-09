@@ -350,13 +350,12 @@ input[type='range'].slider:disabled { opacity: 0.4; cursor: not-allowed; }
 }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .card-title {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  letter-spacing: 0.02em;
   color: var(--muted);
 }
-.card-title b { color: var(--accent); font-weight: 600; margin-right: 6px; }
+.card-title b { font-family: var(--font-mono); color: var(--accent); font-weight: 600; margin-right: 6px; }
 .card h3 { font-size: 16px; font-weight: 700; }
 .card p { font-size: 13px; color: var(--text-2); }
 .card p + p { margin-top: 6px; }
@@ -623,8 +622,8 @@ input[type='range'].slider:disabled { opacity: 0.4; cursor: not-allowed; }
 .mod-group.is-sim .mod-group-head h3 .mono { color: var(--accent-2); }
 .mod-group-head > .mono { font-size: 12px; letter-spacing: 0.12em; color: var(--muted); }
 .mod-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
-.mod-group.is-sim .mod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 1280px) { .mod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mod-group.is-sim .mod-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1280px) { .mod-grid, .mod-group.is-sim .mod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .mod-card {
   --mc: var(--accent);
 

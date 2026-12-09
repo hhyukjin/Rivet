@@ -1,4 +1,20 @@
 /* 4-stroke engine page */
+/* stroke colour tokens: intake / compression / power / exhaust */
+:root { --stroke-0: var(--cold); --stroke-1: var(--warm); --stroke-2: var(--hot); --stroke-3: var(--exhaust); }
+[data-stroke='0'] { --sc: var(--stroke-0); }
+[data-stroke='1'] { --sc: var(--stroke-1); }
+[data-stroke='2'] { --sc: var(--stroke-2); }
+[data-stroke='3'] { --sc: var(--stroke-3); }
+.hud-tag[data-stroke] { border-left: 3px solid var(--sc); transition: border-left-color 120ms; }
+.hud-tag[data-stroke='2'] b { color: var(--hot); }
+.stepper button[data-stroke] .step-num::before, .control-bar .btn[data-stroke]::before, .fire-cell[data-stroke] small::before {
+  content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--sc); margin-right: 5px; vertical-align: 1px;
+}
+.fire-cell[data-stroke] { border-bottom: 2px solid var(--sc); }
+.fire-cell[data-stroke='2'] span { color: var(--hot); }
+.pv-live { margin-top: 8px; font-family: var(--font-mono); font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.pv-tools { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+
 .eng-group { display: inline-flex; align-items: center; gap: 8px; }
 .eng-sep { width: 1px; align-self: stretch; min-height: 24px; background: var(--line-strong); margin: 0 4px; }
 .eng-group .field { min-width: 96px; }
@@ -41,8 +57,8 @@
 .fire-cell b { font-size: 18px; color: var(--text-2); }
 .fire-cell span { font-size: 11px; color: var(--muted); }
 .fire-cell small { font-size: 9.5px; color: var(--muted); letter-spacing: 0.1em; }
-.fire-cell.is-firing { border-color: var(--accent); background: rgba(255, 122, 26, 0.16); }
-.fire-cell.is-firing b, .fire-cell.is-firing span { color: var(--accent); }
+.fire-cell.is-firing { border-color: var(--hot); background: rgba(255, 77, 46, 0.16); }
+.fire-cell.is-firing b, .fire-cell.is-firing span { color: var(--hot); }
 .fire-note { margin-top: 10px; font-size: 12.5px; color: var(--text-2); }
 
 .part-name { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }

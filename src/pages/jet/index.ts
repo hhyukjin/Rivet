@@ -7,11 +7,11 @@ import { easeInOut } from '../../core/math';
 import { createLayout, hudTag, isPhone, type PageLayout } from '../../ui/layout';
 import { h, slider, toggle, button, iconButton, icons, phaseStepper, card, segmented } from '../../ui/controls';
 import { circularGauge, type Gauge } from '../../ui/gauge';
-import { MiniChart } from '../../ui/chart';
+import { MiniChart, type ChartPath } from '../../ui/chart';
 import { quiz } from '../../ui/quiz';
 import { QUIZ, STAGES, BYPASS_CARD, BRAYTON_NOTE, SEGMENT_NAMES, partInfo, stageInfo, TYPE_NAMES, TYPE_DESC, COMPARE, type PartId, type EngineType } from './content';
 import { buildJet, CAMS, N2_REV, type JetModel } from './scene';
-import { EngineSim, IDLE_THROTTLE, MAX_THRUST, GEAR_RATIO, CYCLE_POINTS, fillCycle, cycleLeg, overallPressureRatio } from './sim';
+import { EngineSim, IDLE_THROTTLE, MAX_THRUST, GEAR_RATIO, CYCLE_POINTS, fillCycle, cycleLeg, overallPressureRatio, tcAt, titAt, CYCLE_LEGS } from './sim';
 import './jet.css';
 
 const LEG_COLORS = ['#4FC3F7', '#FF4D2E', '#FFB547', '#9AA3A8'];
@@ -94,7 +94,7 @@ export default function create(): Page {
 
       // ---------------------------------------------------------- rail: gauges
       // ---------------------------------------------------------- rail: engine type
-      const typeCard = card('엔진 형식 · ENGINE TYPE');
+      const typeCard = card('엔진 형식 · ENGINE TYPE', '01');
       const typeDesc = h('p', { class: 'jet-part-hint', text: TYPE_DESC.turbofan });
       const abToggle = toggle({
         label: '애프터버너 (AB)',
@@ -115,8 +115,9 @@ export default function create(): Page {
       lay.rail.append(typeCard.el);
 
       // ---------------------------------------------------------- rail: gauges
-      const gaugeCard = card('계기 · INSTRUMENTS', '00');
-      const hot = (f: number): string => (f > 0.9 ? 'var(--hot)' : f > 0.65 ? 'var(--warm)' : 'var(--accent)');
+      const gaugeCard = card('계기 · INSTRUMENTS', '02');
+      const hot = (f: number): string => (f > 0.9 ? 'var(--hot)' : 'var(--warm)'); // EGT
+      const rpmColor = (f: number): string => (f > 1 ? 'var(--hot)' : 'var(--cold)');
       const gaugeRow = h('div', { class: 'gauge-row' });
       let gN1: Gauge | null = null;
       let gN2!: Gauge;
@@ -125,9 +126,9 @@ export default function create(): Page {
       let gFuel!: Gauge;
       const buildGauges = (t: EngineType): void => {
         gN1 = t === 'turbojet' ? null : t === 'turboprop'
-          ? circularGauge({ label: '프롭 rpm', min: 0, max: 1300, unit: 'rpm', decimals: 0, color: hot })
-          : circularGauge({ label: 'N1 (팬)', min: 0, max: 100, unit: '%', decimals: 1, color: hot });
-        gN2 = circularGauge({ label: t === 'turbojet' ? 'N (단축)' : t === 'turboprop' ? 'Ng (가스발생기)' : 'N2 (코어)', min: 0, max: 100, unit: '%', decimals: 1, color: hot });
+          ? circularGauge({ label: '프롭 rpm', min: 0, max: 1300, unit: 'rpm', decimals: 0, color: rpmColor })
+          : circularGauge({ label: 'N1 (팬)', min: 0, max: 100, unit: '%', decimals: 1, color: rpmColor });
+        gN2 = circularGauge({ label: t === 'turbojet' ? 'N (단축)' : t === 'turboprop' ? 'Ng (가스발생기)' : 'N2 (코어)', min: 0, max: 100, unit: '%', decimals: 1, color: rpmColor });
         gEgt = circularGauge({ label: 'EGT', min: 0, max: 1000, unit: '°C', color: hot });
         gThr = circularGauge({ label: t === 'turboprop' ? '추력 (환산)' : '추력', min: 0, max: Math.ceil(MAX_THRUST[t] * (t === 'turbojet' ? 1.6 : 1.1) / 10) * 10, unit: 'kN', decimals: 1, color: 'var(--ok)' });
         gFuel = circularGauge({ label: '연료 유량', min: 0, max: t === 'turbojet' ? 20000 : t === 'turboprop' ? 1500 : 5000, unit: 'kg/h', color: 'var(--warm)' });
@@ -158,7 +159,7 @@ export default function create(): Page {
       };
 
       // ---------------------------------------------------------- rail: stages
-      const stageCard = card('단계 · 5 STAGES', '01');
+      const stageCard = card('단계 · 5 STAGES', '03');
       const stageBody = h('div', { class: 'jet-stage-body' });
       const stageHint = '단계를 선택하면 카메라가 해당 구간으로 이동하고 부품이 강조됩니다. 한 번 더 누르면 해제됩니다.';
       const renderStage = (i: number): void => {
@@ -199,7 +200,7 @@ export default function create(): Page {
       lay.rail.append(stageCard.el);
 
       // ---------------------------------------------------------- rail: part card
-      const partCard = card('부품 정보 · PART', '02');
+      const partCard = card('부품 정보 · PART', '04');
       const renderPart = (id: PartId | null): void => {
         partCard.body.replaceChildren();
         if (!id) {
@@ -227,18 +228,39 @@ export default function create(): Page {
       lay.rail.append(partCard.el);
 
       // ---------------------------------------------------------- rail: Brayton T-s
-      const tsCard = card('브레이튼 사이클 · T-s', '03');
+      const tsCard = card('브레이튼 사이클 · T-s', '05');
       const ch = new MiniChart({ xMin: -0.1, xMax: 1.1, yMin: 200, yMax: 1900, xLabel: '엔트로피 s →', yLabel: '온도 T (K)' });
       chart = ch;
       ch.setAriaLabel('브레이튼 사이클 T-s 선도: 점선은 최대 출력, 실선은 현재 스로틀');
       const curPts = new Float64Array(2 * CYCLE_POINTS);
       const refPts = new Float64Array(2 * CYCLE_POINTS);
-      fillCycle(refPts, 600, 1500);
-      fillCycle(curPts, 240, 970);
-      ch.setPaths([
-        { points: refPts, color: '#76838C', dash: [4, 4], width: 1.25, closed: true },
-        { points: curPts, color: '#FFC21A', width: 2, closed: true, fill: 'rgba(255,122,26,0.12)' },
-      ]);
+            fillCycle(curPts, 240, 970);
+      // 4 leg views (shared buffer, no per-update allocation); leg i runs to the first point of leg i+1 so the line stays continuous
+      const legViews: Float64Array[] = [];
+      const legPaths: ChartPath[] = [];
+      let legStart = 0;
+      for (let i = 0; i < 4; i++) {
+        const n = CYCLE_LEGS[i];
+        const end = legStart + n;
+        // the last leg ends at point 0 (closed loop): use a separate 1-point-longer buffer for it
+        const view = i < 3 ? curPts.subarray(2 * legStart, 2 * (end + 1)) : new Float64Array(2 * (n + 1));
+        legViews.push(view);
+        legPaths.push({ points: view, color: LEG_COLORS[i], width: 2 });
+        legStart = end;
+      }
+      const lastLeg = legViews[3];
+      const fillPath: ChartPath = { points: curPts, color: 'rgba(0,0,0,0)', width: 1, closed: true, fill: 'rgba(255,122,26,0.12)' };
+      const refPath: ChartPath = { points: refPts, color: '#76838C', dash: [4, 4], width: 1.25, closed: true };
+      const allPaths: ChartPath[] = [refPath, fillPath, ...legPaths];
+      const pushChart = (): void => {
+        lastLeg.set(curPts.subarray(2 * (CYCLE_POINTS - CYCLE_LEGS[3])));
+        lastLeg[lastLeg.length - 2] = curPts[0];
+        lastLeg[lastLeg.length - 1] = curPts[1];
+        ch.setPaths(allPaths);
+      };
+      const refreshRef = (t: EngineType): void => fillCycle(refPts, tcAt(t, 1), titAt(t, 1));
+      refreshRef('turbofan');
+      pushChart();
       const legend = h(
         'div',
         { class: 'jet-legend' },
@@ -256,13 +278,13 @@ export default function create(): Page {
       lay.rail.append(tsCard.el);
 
       // ---------------------------------------------------------- rail: bypass ratio
-      const bpCard = card('바이패스비 · BYPASS', '04');
+      const bpCard = card('바이패스비 · BYPASS', '06');
       const svgHost = h('div');
       svgHost.innerHTML = BYPASS_SVG;
       bpCard.body.append(h('h3', { text: BYPASS_CARD.title }), svgHost, ...BYPASS_CARD.paragraphs.map((t) => h('p', { text: t })), h('div', { class: 'fact', text: BYPASS_CARD.fact }));
       lay.rail.append(bpCard.el);
 
-      const cmpCard = card('엔진 형식 비교 · COMPARE', '04b');
+      const cmpCard = card('엔진 형식 비교 · COMPARE', '07');
       const types: EngineType[] = ['turbojet', 'turbofan', 'turboprop'];
       const cmpCells: Record<EngineType, HTMLElement[]> = { turbojet: [], turbofan: [], turboprop: [] };
       const tbl = h('table', { class: 'jet-cmp' });
@@ -282,7 +304,7 @@ export default function create(): Page {
       cmpCard.body.append(tbl, h('p', { class: 'jet-note', text: '선택한 엔진 형식의 열이 강조됩니다. 형식은 "엔진 형식" 카드에서 바꿀 수 있습니다.' }));
       lay.rail.append(cmpCard.el);
 
-      const quizCard = card('확인 퀴즈', '05');
+      const quizCard = card('확인 퀴즈', '08');
       const quizCtl = quiz(QUIZ, { title: '개념 확인' });
       quizCard.body.append(quizCtl.el);
       cleanups.push(() => quizCtl.dispose());
@@ -351,6 +373,13 @@ export default function create(): Page {
         const title = t === 'turbofan' ? '터보팬 제트 엔진' : `${TYPE_NAMES[t]} 엔진`;
         if (railTitle) railTitle.textContent = title;
         if (handleTitle) handleTitle.textContent = title;
+        const subs = stepper.el.querySelectorAll('.step-sub');
+        for (let i = 0; i < subs.length; i++) subs[i].textContent = stageInfo(t, i).sub ?? '';
+        const cmpNo = cmpCard.el.querySelector('.card-title b');
+        const quizNo = quizCard.el.querySelector('.card-title b');
+        if (cmpNo) cmpNo.textContent = t === 'turbofan' ? '07' : '06';
+        if (quizNo) quizNo.textContent = t === 'turbofan' ? '08' : '07';
+        refreshRef(t);
         renderStage(focusStage);
         syncHighlight();
         shownPart = undefined;
@@ -502,13 +531,10 @@ export default function create(): Page {
           const dtc = chartT;
           chartT = 0;
           const running = sim.state !== 'off';
-          const tc = running ? sim.tc : 15 + 585 * 0.62 * 0.62;
-          const tb = running ? sim.tb : 800 + 700 * 0.62 ** 3;
+          const tc = running ? sim.tc : tcAt(sim.type, 0.62);
+          const tb = running ? sim.tb : titAt(sim.type, 0.62);
           fillCycle(curPts, tc, tb);
-          ch.setPaths([
-            { points: refPts, color: '#76838C', dash: [4, 4], width: 1.25, closed: true },
-            { points: curPts, color: '#FFC21A', width: 2, closed: true, fill: 'rgba(255,122,26,0.12)' },
-          ]);
+          pushChart();
           if (running && sim.n2 > 0.05) {
             dotU = (dotU + dtc * (0.1 + 0.5 * sim.n2) * CYCLE_POINTS * 0.35) % CYCLE_POINTS;
             const i0 = Math.floor(dotU);

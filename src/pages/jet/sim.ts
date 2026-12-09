@@ -15,6 +15,20 @@ export const MAX_THRUST: Record<EngineType, number> = { turbojet: 55, turbofan: 
 /** Throttle fraction at IDLE. */
 export const IDLE_THROTTLE = 0.2;
 
+/** Compressor-exit temperature rise coefficient (K at n2 = 1) per type: OPR about 36 / 13 / 15 at takeoff (eta_c 0.88). */
+const TC_COEF: Record<EngineType, number> = { turbofan: 585, turbojet: 355, turboprop: 383 };
+/** Turbine-inlet temperature scale per type (turbojet about 1,150 deg C at takeoff). */
+const TIT_K: Record<EngineType, number> = { turbofan: 1, turbojet: 0.77, turboprop: 0.9 };
+
+/** Compressor discharge temperature (deg C) at spool fraction `n2`. */
+export function tcAt(type: EngineType, n2: number): number {
+  return 15 + TC_COEF[type] * n2 * n2;
+}
+/** Full-fuel turbine inlet temperature (deg C) at spool fraction `n2`. */
+export function titAt(type: EngineType, n2: number): number {
+  return (800 + 700 * n2 * n2 * n2) * TIT_K[type];
+}
+
 /**
  * Simplified two-spool turbofan model. All plausible-but-not-exact; n1/n2 are 0..1 (fractions of 100 %).
  * No allocations in `step`.
@@ -142,12 +156,11 @@ export class EngineSim {
 
   /** Compressor discharge temperature (deg C). */
   get tc(): number {
-    return 15 + 585 * this.n2 * this.n2;
+    return tcAt(this.type, this.n2);
   }
   /** Turbine inlet temperature (deg C); equals `tc` when no fuel burns. */
   get tb(): number {
-    const k = this.type === 'turbojet' ? 1.1 : this.type === 'turboprop' ? 0.9 : 1;
-    const tit = (800 + 700 * Math.pow(this.n2, 3)) * k;
+    const tit = titAt(this.type, this.n2);
     return this.tc + this.fuelOn * (tit - this.tc);
   }
   /** Total thrust incl. propeller equivalent thrust (kN). */
@@ -245,6 +258,7 @@ export function cycleLeg(idx: number): number {
 
 /** Overall pressure ratio implied by compressor exit temperature (deg C). */
 export function overallPressureRatio(tcC: number): number {
-  const T2 = Math.max(tcC + 273.15, T1 + 5);
+  const T2 = tcC + 273.15;
+  if (T2 <= T1 + 0.5) return 1;
   return Math.pow((T1 + ETA_C * (T2 - T1)) / T1, 3.5);
 }

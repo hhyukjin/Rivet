@@ -264,14 +264,14 @@ export async function buildEngine(viewer: Viewer): Promise<EngineScene> {
 
   const mBlock = reg('block', castIron({ side: THREE.DoubleSide }));
   const mHead = reg('head', castIron({ color: 0x74808a, roughness: 0.5, side: THREE.DoubleSide }));
-  const mPiston = reg('piston', steel({ color: 0xcfd6db, metalness: 0.85, roughness: 0.38 }));
+  const mPiston = reg('piston', steel({ color: 0xa4adb4, metalness: 0.8, roughness: 0.5, envMapIntensity: 0.75 }));
   const mRod = reg('conrod', steel({ color: 0xaab4bb }));
-  const mCrank = reg('crankshaft', steel({ color: 0x8e99a1, roughness: 0.35 }));
+  const mCrank = reg('crankshaft', steel({ color: 0x7d878e, roughness: 0.45, envMapIntensity: 0.75 }));
   const mCamIn = reg('camIn', steel({ color: 0x7f8b94, roughness: 0.4 }));
   const mCamEx = reg('camEx', steel({ color: 0x7f8b94, roughness: 0.4 }));
   const mValveIn = reg('valveIn', steel({ color: 0xc5ced4, roughness: 0.25 }));
   const mValveEx = reg('valveEx', steel({ color: 0x9a8f86, roughness: 0.35 }));
-  const mSpring = reg('spring', steel({ color: 0xd8dde0, roughness: 0.3 }));
+  const mSpring = reg('spring', steel({ color: 0xb5bcc1, roughness: 0.3, envMapIntensity: 0.75 }));
   const mCeramic = reg('plug', new THREE.MeshStandardMaterial({ color: 0xece6d6, metalness: 0, roughness: 0.4 }));
   const mPlugMetal = reg('plug', steel({ roughness: 0.35 }));
   const mManIn = reg('manIn', bronze({ color: 0x8fb7c8, metalness: 0.7, roughness: 0.4 }));
@@ -1128,14 +1128,15 @@ export async function buildEngine(viewer: Viewer): Promise<EngineScene> {
   addL('valveIn', '흡기 밸브', valves[0].vm, V(0, 0.07, 0), -60, -34);
   addL('valveEx', '배기 밸브', valves[2].vm, V(0, 0.07, 0), -90, 52);
   addL('plug', '점화 플러그', gPlug, V(PITCH * 3, 0.15, 0), 40, -50);
-  addL('manIn', '흡기 매니폴드', gManIn, V(0.18, 0.35, -0.2), 40, -40);
-  addL('manEx', '배기 매니폴드', gManEx, V(0.3, 0.226, 0.15), 60, 36);
+  addL('manIn', '흡기 매니폴드', gManIn, V(0.31, 0.32, -0.2), 40, -40);
+  addL('manEx', '배기 매니폴드', gManEx, V(0.42, 0.226, 0.13), 60, 36);
   addL('belt', '타이밍 벨트', gDrive, V(DRIVE_X, 0.2, 0.08), -64, -30);
   addL('flywheel', '플라이휠', fly, V(0.011, 0.105, 0.06), 56, -50);
 
   // screen-space overlap avoidance: nudge leader ends vertically so tag boxes don't collide
   const lp = new THREE.Vector3();
   const TAG_H = 24;
+  const GAP_Y = 6; // minimum vertical gap between tag boxes
   const arrangeLabels = (dt: number): void => {
     if (labelMode === 'off') return;
     const w = viewer.renderer.domElement.clientWidth;
@@ -1155,14 +1156,15 @@ export async function buildEngine(viewer: Viewer): Promise<EngineScene> {
       const ay = (-lp.y * 0.5 + 0.5) * hh;
       const x0 = l.dx >= 0 ? ax + l.dx : ax + l.dx - tw;
       const overlaps = (cy: number): boolean => {
-        for (const p of placed) if (x0 < p[2] + 4 && x0 + tw + 4 > p[0] && cy - TAG_H / 2 < p[3] && cy + TAG_H / 2 > p[1]) return true;
+        if (cy - TAG_H / 2 < 4 || cy + TAG_H / 2 > hh - 4) return true; // never nudge a tag off-canvas
+        for (const p of placed) if (x0 < p[2] + 4 && x0 + tw + 4 > p[0] && cy - TAG_H / 2 < p[3] + GAP_Y && cy + TAG_H / 2 + GAP_Y > p[1]) return true;
         return false;
       };
       let best = 0;
       const base = ay + l.dy;
       if (overlaps(base)) {
         for (let k = 1; k <= 8; k++) {
-          const s = k * (TAG_H + 2) * (l.dy >= 0 ? 1 : -1);
+          const s = k * (TAG_H + GAP_Y) * (l.dy >= 0 ? 1 : -1);
           if (!overlaps(base + s)) {
             best = s;
             break;

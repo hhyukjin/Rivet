@@ -20,6 +20,13 @@ export interface MiniChartOptions {
   yLabel?: string;
   /** Grid divisions per axis (default 4). */
   grid?: number;
+  /** Optional tick values (data coordinates). When given, grid lines follow the ticks and values are drawn. */
+  xTicks?: number[];
+  yTicks?: number[];
+  /** Small text notes anchored at data coordinates (drawn above the point). */
+  annotations?: { x: number; y: number; text: string }[];
+  /** Logarithmic y axis (yMin must be > 0). */
+  yLog?: boolean;
 }
 
 const css = (name: string, fallback: string): string =>
@@ -103,7 +110,12 @@ export class MiniChart {
     return this.pad.l + ((x - xMin) / (xMax - xMin)) * (this.w - this.pad.l - this.pad.r);
   }
   private py(y: number): number {
-    const { yMin, yMax } = this.opts;
+    const { yMin, yMax, yLog } = this.opts;
+    if (yLog) {
+      const lo = Math.log(yMin);
+      const f = (Math.log(Math.max(y, yMin * 0.5)) - lo) / (Math.log(yMax) - lo);
+      return this.h - this.pad.b - f * (this.h - this.pad.t - this.pad.b);
+    }
     return this.h - this.pad.b - ((y - yMin) / (yMax - yMin)) * (this.h - this.pad.t - this.pad.b);
   }
 
@@ -116,17 +128,34 @@ export class MiniChart {
 
     // grid
     const n = this.opts.grid ?? 4;
+    const { xTicks, yTicks } = this.opts;
     c.lineWidth = 1;
     c.strokeStyle = this.colors.line;
     c.beginPath();
     for (let i = 0; i <= n; i++) {
       const gx = Math.round(l + ((this.w - l - r) * i) / n) + 0.5;
       const gy = Math.round(t + ((this.h - t - b) * i) / n) + 0.5;
-      c.moveTo(gx, t);
-      c.lineTo(gx, this.h - b);
-      c.moveTo(l, gy);
-      c.lineTo(this.w - r, gy);
+      if (!xTicks) {
+        c.moveTo(gx, t);
+        c.lineTo(gx, this.h - b);
+      }
+      if (!yTicks) {
+        c.moveTo(l, gy);
+        c.lineTo(this.w - r, gy);
+      }
     }
+    if (xTicks)
+      for (const v of xTicks) {
+        const gx = Math.round(this.px(v)) + 0.5;
+        c.moveTo(gx, t);
+        c.lineTo(gx, this.h - b);
+      }
+    if (yTicks)
+      for (const v of yTicks) {
+        const gy = Math.round(this.py(v)) + 0.5;
+        c.moveTo(l, gy);
+        c.lineTo(this.w - r, gy);
+      }
     c.stroke();
 
     // axes
@@ -154,6 +183,18 @@ export class MiniChart {
     c.textBaseline = 'alphabetic';
     if (this.opts.xLabel) c.fillText(this.opts.xLabel, (l + this.w - r) / 2, this.h - 6);
 
+    // tick values
+    if (xTicks || yTicks) {
+      c.fillStyle = this.colors.text;
+      c.font = `10px ${this.colors.font}`;
+      c.textAlign = 'right';
+      c.textBaseline = 'middle';
+      for (const v of yTicks ?? []) c.fillText(String(v), l - 4, this.py(v));
+      c.textAlign = 'center';
+      c.textBaseline = 'top';
+      for (const v of xTicks ?? []) c.fillText(String(v), this.px(v), this.h - b + 4);
+    }
+
     // paths (clipped to plot area)
     c.save();
     c.beginPath();
@@ -178,6 +219,15 @@ export class MiniChart {
     }
     c.setLineDash([]);
     c.restore();
+
+    // annotations
+    if (this.opts.annotations?.length) {
+      c.fillStyle = this.colors.text;
+      c.font = `600 10px ${this.colors.font}`;
+      c.textAlign = 'center';
+      c.textBaseline = 'bottom';
+      for (const a of this.opts.annotations) c.fillText(a.text, this.px(a.x), this.py(a.y) - 5);
+    }
 
     // moving dot
     if (this.dot) {

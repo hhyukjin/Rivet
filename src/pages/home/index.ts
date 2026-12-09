@@ -216,7 +216,7 @@ function fadeMaterials(root: THREE.Object3D): { mat: THREE.Material; base: numbe
 }
 
 const HERO_SCENES = [
-  { cap: '01 · PISTON / CRANK', a: 'Ø86 · STROKE 86 mm', b: 'r = 43 mm · l = 145 mm' },
+  { cap: '01 · PISTON / CRANK', a: 'Ø86 · STROKE 86 mm', b: 'r = 43 mm · l = 149 mm' },
   { cap: '02 · FAN STAGE', a: 'FAN Ø 1.8 m · 22 BLADES', b: 'N1 ≈ 3 000 rpm' },
   { cap: '04 · SPUR GEARS', a: 'Z1 = 20 · Z2 = 14', b: 'i = Z2/Z1 = 0.70 (INPUT 20T)' },
 ];
@@ -239,7 +239,7 @@ const MODULES: { num: string; href: string; title: string; en: string; desc: str
     group: 'explain',
     href: '#/jet',
     title: '제트 엔진 (터보팬·제트·프롭)',
-    en: 'TURBOFAN JET ENGINE',
+    en: 'JET ENGINES · 3 TYPES',
     desc: '팬이 빨아들인 공기가 압축·연소·팽창을 거쳐 추력이 되는 과정을 온도 색으로 따라갑니다.',
     tags: ['브레이튼 사이클', '2축 스풀', '바이패스비'],
     art: '<svg viewBox="0 0 160 84" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 14 Q20 6 52 8 L130 22 L154 36 L154 48 L130 62 L52 76 Q20 78 6 70 Z"/><path d="M20 24v36M32 22v40M44 20v44M56 26v32M68 30v24"/><path d="M92 32v20M104 30v24" stroke-dasharray="2 2"/><path d="M130 30 Q146 42 130 54"/></svg>',
@@ -251,7 +251,7 @@ const MODULES: { num: string; href: string; title: string; en: string; desc: str
     title: '굴착기 시뮬레이터',
     en: 'EXCAVATOR SIMULATOR',
     desc: '붐·암·버킷을 직접 조종하며 유압 실린더와 파스칼의 원리를 체험하고 덤프트럭에 흙을 싣습니다.',
-    tags: ['유압 · 파스칼', '굴착 미션', '키보드 / 조이스틱'],
+    tags: ['유압 · 파스칼', '굴착 미션'],
     art: '<svg viewBox="0 0 160 84" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="8" y="62" width="62" height="14" rx="7"/><rect x="18" y="42" width="38" height="18" rx="2"/><path d="M50 46 L84 18 L124 40 L134 66 L116 70"/><path d="M60 52 L88 34" stroke-dasharray="3 2"/><circle cx="84" cy="18" r="3" fill="currentColor"/><circle cx="124" cy="40" r="3" fill="currentColor"/></svg>',
   },
   {
