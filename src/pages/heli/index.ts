@@ -43,7 +43,7 @@ export default function create(): Page {
   return {
     mount(root) {
       layout = createLayout(root, {
-        kicker: 'MODULE 06',
+        kicker: 'MODULE 04',
         title: '헬리콥터 로터 & 사판',
         subtitle: '조종간을 기울이면 왜 헬리콥터가 기울어지는가 — 컬렉티브·사이클릭 피치와 90° 위상 지연',
       });

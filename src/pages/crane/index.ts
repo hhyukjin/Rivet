@@ -33,7 +33,7 @@ export default function create(): Page {
 
   function mount(root: HTMLElement): void {
     // ------------------------------------------------------------------ shell
-    const lay = createLayout(root, { kicker: 'MODULE 05', title: '타워크레인 시뮬레이터', subtitle: '선회·트롤리·호이스트와 부하 모멘트' });
+    const lay = createLayout(root, { kicker: 'MODULE 07', title: '타워크레인 시뮬레이터', subtitle: '선회·트롤리·호이스트와 부하 모멘트' });
     layout = lay;
     lay.el.classList.add('cr-page');
     const stage = lay.canvasHost.parentElement as HTMLElement;

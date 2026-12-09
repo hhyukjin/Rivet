@@ -28,7 +28,7 @@ export default function create(): Page {
 
   return {
     async mount(root) {
-      layout = createLayout(root, { kicker: 'MODULE 04', title: '변속기 & 차동기어', subtitle: '엔진 회전을 바퀴로 — 기어비와 차동장치' });
+      layout = createLayout(root, { kicker: 'MODULE 03', title: '변속기 & 차동기어', subtitle: '엔진 회전을 바퀴로 — 기어비와 차동장치' });
       const lay = layout;
       const v = new Viewer(lay.canvasHost, { fov: 38, grid: true, gridSize: 14 });
       viewer = v;

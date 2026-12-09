@@ -218,7 +218,7 @@ function fadeMaterials(root: THREE.Object3D): { mat: THREE.Material; base: numbe
 const HERO_SCENES = [
   { cap: '01 · PISTON / CRANK', a: 'Ø86 · STROKE 86 mm', b: 'r = 43 mm · l = 149 mm' },
   { cap: '02 · FAN STAGE', a: 'FAN Ø 1.8 m · 22 BLADES', b: 'N1 ≈ 3 000 rpm' },
-  { cap: '04 · SPUR GEARS', a: 'Z1 = 20 · Z2 = 14', b: 'i = Z2/Z1 = 0.70 (INPUT 20T)' },
+  { cap: '03 · SPUR GEARS', a: 'Z1 = 20 · Z2 = 14', b: 'i = Z2/Z1 = 0.70 (INPUT 20T)' },
 ];
 const HERO_CYCLE_S = 6;
 const HERO_FADE_S = 1.0;
@@ -246,16 +246,6 @@ const MODULES: { num: string; href: string; title: string; en: string; desc: str
   },
   {
     num: '03',
-    group: 'sim',
-    href: '#/excavator',
-    title: '굴착기 시뮬레이터',
-    en: 'EXCAVATOR SIMULATOR',
-    desc: '붐·암·버킷을 직접 조종하며 유압 실린더와 파스칼의 원리를 체험하고 덤프트럭에 흙을 싣습니다.',
-    tags: ['유압 · 파스칼', '굴착 미션'],
-    art: '<svg viewBox="0 0 160 84" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="8" y="62" width="62" height="14" rx="7"/><rect x="18" y="42" width="38" height="18" rx="2"/><path d="M50 46 L84 18 L124 40 L134 66 L116 70"/><path d="M60 52 L88 34" stroke-dasharray="3 2"/><circle cx="84" cy="18" r="3" fill="currentColor"/><circle cx="124" cy="40" r="3" fill="currentColor"/></svg>',
-  },
-  {
-    num: '04',
     group: 'explain',
     href: '#/gears',
     title: '변속기 & 차동기어',
@@ -265,17 +255,7 @@ const MODULES: { num: string; href: string; title: string; en: string; desc: str
     art: '<svg viewBox="0 0 160 84" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="52" cy="44" r="28" stroke-dasharray="4 3"/><circle cx="52" cy="44" r="20"/><circle cx="52" cy="44" r="4" fill="currentColor"/><circle cx="104" cy="44" r="18" stroke-dasharray="4 3"/><circle cx="104" cy="44" r="12"/><circle cx="104" cy="44" r="3" fill="currentColor"/><path d="M134 44h20M140 38l8 6-8 6"/></svg>',
   },
   {
-    num: '05',
-    group: 'sim',
-    href: '#/crane',
-    title: '타워크레인 시뮬레이터',
-    en: 'TOWER CRANE SIMULATOR',
-    desc: '선회·트롤리·호이스트로 자재를 옥상에 옮기며 화물 흔들림과 부하 모멘트를 직접 느껴봅니다.',
-    tags: ['진자 운동', '부하 모멘트', '양중 미션'],
-    art: '<svg viewBox="0 0 160 84" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M40 82V14M48 82V14M40 22l8 8M48 30l-8 8M40 38l8 8M48 46l-8 8M40 54l8 8"/><path d="M14 14h140M14 20h140" /><rect x="14" y="20" width="14" height="10"/><path d="M118 20v34" stroke-dasharray="2 2"/><path d="M112 54h12l-6 8z"/></svg>',
-  },
-  {
-    num: '06',
+    num: '04',
     group: 'explain',
     href: '#/heli',
     title: '헬리콥터 로터 & 사판',
@@ -285,7 +265,17 @@ const MODULES: { num: string; href: string; title: string; en: string; desc: str
     art: '<svg viewBox="0 0 160 84" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 14h140" /><path d="M80 14v20"/><ellipse cx="80" cy="36" rx="18" ry="4"/><ellipse cx="80" cy="44" rx="20" ry="4" stroke-dasharray="3 2"/><path d="M66 46v14M80 48v14M94 46v14"/><path d="M62 60h36"/><path d="M80 14l-6 -6M80 14l6 -6"/></svg>',
   },
   {
-    num: '07',
+    num: '05',
+    group: 'sim',
+    href: '#/excavator',
+    title: '굴착기 시뮬레이터',
+    en: 'EXCAVATOR SIMULATOR',
+    desc: '붐·암·버킷을 직접 조종하며 유압 실린더와 파스칼의 원리를 체험하고 덤프트럭에 흙을 싣습니다.',
+    tags: ['유압 · 파스칼', '굴착 미션'],
+    art: '<svg viewBox="0 0 160 84" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="8" y="62" width="62" height="14" rx="7"/><rect x="18" y="42" width="38" height="18" rx="2"/><path d="M50 46 L84 18 L124 40 L134 66 L116 70"/><path d="M60 52 L88 34" stroke-dasharray="3 2"/><circle cx="84" cy="18" r="3" fill="currentColor"/><circle cx="124" cy="40" r="3" fill="currentColor"/></svg>',
+  },
+  {
+    num: '06',
     group: 'sim',
     href: '#/loader',
     title: '휠로더 시뮬레이터',
@@ -293,6 +283,16 @@ const MODULES: { num: string; href: string; title: string; en: string; desc: str
     desc: '허리가 꺾이는 굴절 조향과 Z-bar 링키지로 자갈을 퍼 담아 V자 패턴으로 트럭에 싣습니다.',
     tags: ['굴절 조향', 'Z-bar 링키지', '적재 미션'],
     art: '<svg viewBox="0 0 160 84" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="36" cy="66" r="12"/><circle cx="96" cy="66" r="12"/><path d="M20 54V34h26l6 20M52 54h40"/><path d="M66 50l4 -8"/><path d="M92 50 L122 30 L144 40 L138 60 L120 58"/><circle cx="66" cy="52" r="3" fill="currentColor"/></svg>',
+  },
+  {
+    num: '07',
+    group: 'sim',
+    href: '#/crane',
+    title: '타워크레인 시뮬레이터',
+    en: 'TOWER CRANE SIMULATOR',
+    desc: '선회·트롤리·호이스트로 자재를 옥상에 옮기며 화물 흔들림과 부하 모멘트를 직접 느껴봅니다.',
+    tags: ['진자 운동', '부하 모멘트', '양중 미션'],
+    art: '<svg viewBox="0 0 160 84" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M40 82V14M48 82V14M40 22l8 8M48 30l-8 8M40 38l8 8M48 46l-8 8M40 54l8 8"/><path d="M14 14h140M14 20h140" /><rect x="14" y="20" width="14" height="10"/><path d="M118 20v34" stroke-dasharray="2 2"/><path d="M112 54h12l-6 8z"/></svg>',
   },
 ];
 

@@ -48,7 +48,7 @@ export default function create(): Page {
 
   function mount(root: HTMLElement): void {
     // ------------------------------------------------------------------ shell
-    const lay = createLayout(root, { kicker: 'MODULE 07', title: '휠로더 시뮬레이터', subtitle: '굴절 조향과 Z-bar 링키지' });
+    const lay = createLayout(root, { kicker: 'MODULE 06', title: '휠로더 시뮬레이터', subtitle: '굴절 조향과 Z-bar 링키지' });
     layout = lay;
     lay.el.classList.add('ldr-page');
     const stage = lay.canvasHost.parentElement as HTMLElement;

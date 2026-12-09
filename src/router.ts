@@ -28,11 +28,11 @@ const routes: Record<string, Route> = {
 const MODULE_ORDER: Array<{ path: string; num: string; name: string }> = [
   { path: '/engine', num: '01', name: '4행정 엔진' },
   { path: '/jet', num: '02', name: '제트 엔진' },
-  { path: '/excavator', num: '03', name: '굴착기 시뮬레이터' },
-  { path: '/gears', num: '04', name: '변속기 & 차동기어' },
-  { path: '/crane', num: '05', name: '타워크레인 시뮬레이터' },
-  { path: '/heli', num: '06', name: '헬리콥터 로터 & 사판' },
-  { path: '/loader', num: '07', name: '휠로더 시뮬레이터' },
+  { path: '/gears', num: '03', name: '변속기 & 차동기어' },
+  { path: '/heli', num: '04', name: '헬리콥터 로터 & 사판' },
+  { path: '/excavator', num: '05', name: '굴착기 시뮬레이터' },
+  { path: '/loader', num: '06', name: '휠로더 시뮬레이터' },
+  { path: '/crane', num: '07', name: '타워크레인 시뮬레이터' },
 ];
 
 /** Append a prev/next module card to the page's info rail (CSS `order` keeps it last even if cards are added later). */

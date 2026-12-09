@@ -40,7 +40,7 @@ export default function create(): Page {
 
   function mount(root: HTMLElement): void {
     // ------------------------------------------------------------------ shell
-    const lay = createLayout(root, { kicker: 'MODULE 03', title: '굴착기 시뮬레이터', subtitle: '유압으로 움직이는 중장비를 직접 조종' });
+    const lay = createLayout(root, { kicker: 'MODULE 05', title: '굴착기 시뮬레이터', subtitle: '유압으로 움직이는 중장비를 직접 조종' });
     layout = lay;
     lay.el.classList.add('exc-page');
     const stage = lay.canvasHost.parentElement as HTMLElement;
