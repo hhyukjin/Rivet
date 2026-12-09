@@ -19,6 +19,11 @@ export const CW_MASS = 18.2;
 export const CW_ARM = 11;
 export const CW_MOMENT = CW_MASS * CW_ARM;
 export const HOOK_MASS = 0.3;
+/** wind drag: air density kg/m³, box drag coefficient, hook-block projected area m², mean wind m/s */
+const RHO_AIR = 1.225;
+const CD_BOX = 1.5;
+const HOOK_AREA = 0.5;
+const WIND_U = 10; // m/s mean → gusts 3.5–16.5 m/s, below the 20 m/s operating limit stated in content.ts
 /** Distance from the hook-block centre down to the hook seat (where a lifting ring sits). */
 export const HOOK_SEAT = 0.8;
 /** Ring centre above the load top. */
@@ -364,11 +369,24 @@ export class CraneSim {
     const att = this.attachedLoad;
     V.y -= G * h;
     if (this.windOn) {
+      // gust: dimensionless multiplier (0.35..1.65) on a mean wind of WIND_U m/s
       const gust = 1 + 0.4 * Math.sin(this.time * 0.8) + 0.25 * Math.sin(this.time * 2.3 + 1);
-      const a = (0.9 * gust) / (1 + 0.25 * mass);
+      const w = this.windVec;
+      const wl = Math.hypot(w.x, w.z) || 1;
+      const ux = w.x / wl;
+      const uz = w.z / wl;
+      // projected area normal to the wind: hook block + attached box (axis-aligned side faces)
+      let area = HOOK_AREA;
+      if (att) {
+        const s = att.spec;
+        area += 2 * s.hy * (2 * s.hz * Math.abs(ux) + 2 * s.hx * Math.abs(uz));
+      }
+      // drag on relative velocity along the wind: F = ½ρ·Cd·A·vr|vr|, a = F / (m_load + m_hook)
+      const vr = WIND_U * gust - (V.x * ux + V.z * uz);
+      const a = (0.5 * RHO_AIR * CD_BOX * area * vr * Math.abs(vr)) / (mass * 1000); // mass in t
       this.stats.windAcc = a;
-      V.x += this.windVec.x * a * h;
-      V.z += this.windVec.z * a * h;
+      V.x += ux * a * h;
+      V.z += uz * a * h;
     } else this.stats.windAcc = 0;
     const damp = 1 - 0.07 * h;
     V.multiplyScalar(damp);
