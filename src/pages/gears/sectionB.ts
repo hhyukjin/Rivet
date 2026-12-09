@@ -18,10 +18,14 @@ const Z_CI = 32;
 const BASE = Z_CI / Z_IN;
 const R_SHAFT = 0.012;
 const SLIDE = 0.01;
+// reverse: tooth sum 46 < 52 -> tip circles keep a gap; the idler bridges it
+const Z_RC = 13;
+const Z_RO = 33;
+const Z_IDLER = 17;
 
 type Sel = 'N' | '1' | '2' | '3' | '4' | '5' | 'R';
 interface Pair {
-  id: 'g1' | 'g2' | 'g3' | 'g4' | 'g5' | 'gR';
+  id: 'g1' | 'g2' | 'g3' | 'g5' | 'gR';
   name: string;
   zc: number;
   zo: number;
@@ -30,24 +34,21 @@ interface Pair {
   side: -1 | 1;
 }
 const PAIRS: Pair[] = [
-  { id: 'g4', name: '4단', zc: 32, zo: 20, x: -0.044, sync: 'sync34', side: -1 },
-  { id: 'g3', name: '3단', zc: 28, zo: 24, x: -0.004, sync: 'sync34', side: 1 },
+  { id: 'g3', name: '3단', zc: 28, zo: 24, x: -0.024, sync: 'sync34', side: 1 },
   { id: 'g5', name: '5단', zc: 35, zo: 17, x: 0.026, sync: 'sync5R', side: -1 },
-  { id: 'gR', name: '후진', zc: 16, zo: 36, x: 0.066, sync: 'sync5R', side: 1 },
+  { id: 'gR', name: '후진', zc: Z_RC, zo: Z_RO, x: 0.066, sync: 'sync5R', side: 1 },
   { id: 'g2', name: '2단', zc: 22, zo: 30, x: 0.096, sync: 'sync12', side: -1 },
   { id: 'g1', name: '1단', zc: 16, zo: 36, x: 0.136, sync: 'sync12', side: 1 },
 ];
 const SYNCS = [
-  { id: 'sync34' as const, x: -0.024, name: '3/4단 슬리브' },
+  { id: 'sync34' as const, x: -0.044, name: '3/4단 슬리브' },
   { id: 'sync5R' as const, x: 0.046, name: '5/R단 슬리브' },
   { id: 'sync12' as const, x: 0.116, name: '1/2단 슬리브' },
 ];
-const X_IN = -0.074;
-const Z_IDLER = 14;
-const Z_RC = 16;
-const Z_RO = 36;
+const X_IN = -0.064;
+const X_DIRECT = X_IN + W / 2 + 0.004; // dog ring centre on the input gear (4th = direct drive)
 
-/** gear ratio of selected gear (positive number); R reported as 3.60 with reversed direction */
+/** gear ratio of selected gear (positive number); R reported as 4.06 with reversed direction */
 const ratioOf = (p: Pair): number => BASE * (p.zo / p.zc);
 
 export function createSectionB(): Section {
@@ -90,9 +91,9 @@ export function createSectionB(): Section {
   };
 
   // ---- shafts
-  const spinIn = addShaft('inputShaft', -0.17, -0.0585, 0, R_SHAFT, mats.dark);
+  const spinIn = addShaft('inputShaft', -0.17, -0.0505, 0, R_SHAFT, mats.dark);
   const spinCtr = addShaft('counterShaft', -0.1, 0.17, -C, R_SHAFT, mats.dark);
-  const spinOut = addShaft('outputShaft', -0.0575, 0.215, 0, R_SHAFT, mats.dark);
+  const spinOut = addShaft('outputShaft', -0.0495, 0.215, 0, R_SHAFT, mats.dark);
 
   // ---- constant mesh pair
   const gIn = gearGroup('constMesh', Z_IN, mats.steel, X_IN, 0, 0, 0.012);
@@ -102,6 +103,11 @@ export function createSectionB(): Section {
   interface PairViz { p: Pair; ctr: THREE.Group; out: THREE.Group; dog: THREE.Mesh; }
   const dogGeo = new THREE.CylinderGeometry(0.0195, 0.0195, 0.008, 24, 1, true).rotateZ(-Math.PI / 2);
   geos.push(dogGeo);
+  // dog ring on the output-facing side of the input gear: 4th gear locks input shaft to output shaft here
+  const dogIn = new THREE.Mesh(dogGeo, mats.ti);
+  dogIn.position.x = W / 2 + 0.004;
+  gIn.add(dogIn);
+  hl.add(dogIn, 'g4', mats.ti);
   const pv: PairViz[] = PAIRS.map((p) => {
     const ctr = gearGroup(p.id, p.zc, mats.steel, p.x, -C, 0, 0.012);
     const out = gearGroup(p.id, p.zo, mats.ti, p.x, 0, 0, 0.014);
@@ -188,11 +194,12 @@ export function createSectionB(): Section {
   lab(2, '카운터축', 0.155, -C, 0, 30, 30, 'shaft');
   lab(3, '출력축', 0.2, 0.012, 0, 26, -30, 'shaft');
   lab(4, '상시 맞물림 20/32', X_IN, -C - 0.066, 0.006, -40, 28, 'other');
-  lab(5, '3/4 슬리브', -0.024, 0.027, 0, -10, -42, 'sleeve', 'sync34');
+  lab(5, '3/4 슬리브', -0.044, 0.027, 0, -10, -42, 'sleeve', 'sync34');
   lab(6, '5/R 슬리브', 0.046, 0.027, 0, 6, -48, 'sleeve', 'sync5R');
   lab(7, '1/2 슬리브', 0.116, 0.027, 0, 6, -42, 'sleeve', 'sync12');
   lab(8, '후진 아이들러', xR, yIdler + 0.0, zIdler + 0.01, 30, 36, 'pair', 'gR');
-  let gi = 9;
+  lab(9, '4단 직결', X_DIRECT, 0.03, 0, -30, -38, 'pair', 'g4');
+  let gi = 10;
   for (const p of PAIRS) {
     if (p.id === 'gR') continue;
     lab(gi++, p.name, p.x, p.zo * M * 0.5 + 0.007, 0.0, 0, -22, 'pair', p.id);
@@ -204,7 +211,7 @@ export function createSectionB(): Section {
   const tmpV = new THREE.Vector3();
   /** priority: lower = more important */
   const prio = (l: LabViz): number => {
-    const ap = activePair();
+    const ap = activeSel();
     if (l.kind === 'pair' && ap && l.ref === ap.id) return 0;
     if (l.kind === 'sleeve' && ap && l.ref === ap.sync) return 1;
     if (l.kind === 'shaft') return 2;
@@ -213,7 +220,7 @@ export function createSectionB(): Section {
     return 5;
   };
   const isKey = (l: LabViz): boolean => {
-    const ap = activePair();
+    const ap = activeSel();
     if (l.kind === 'shaft') return true;
     if (!ap) return l.kind === 'sleeve';
     return (l.kind === 'pair' && l.ref === ap.id) || (l.kind === 'sleeve' && l.ref === ap.sync);
@@ -291,14 +298,23 @@ export function createSectionB(): Section {
   let flowS = 0;
   let lblT = 0;
 
-  const activePair = (): Pair | null => (sel === 'N' ? null : PAIRS.find((p) => p.id === (sel === 'R' ? 'gR' : (`g${sel}` as Pair['id']))) ?? null);
+  const activePair = (): Pair | null => (sel === 'N' || sel === '4' ? null : PAIRS.find((p) => p.id === (sel === 'R' ? 'gR' : (`g${sel}` as Pair['id']))) ?? null);
+  /** id + sleeve of the engaged gear incl. the direct-drive 4th (no pair) */
+  const activeSel = (): { id: string; sync: string } | null => (sel === '4' ? { id: 'g4', sync: 'sync34' } : activePair());
 
   const applySel = (): void => {
     const ap = activePair();
     const act: string[] = ['constMesh', 'inputShaft', 'counterShaft'];
     for (const s of syncs) s.target = 0;
     const pts: number[] = [-0.16, 0, 0, X_IN, 0, 0, X_IN, -C, 0];
-    if (ap) {
+    if (sel === '4') {
+      // direct drive: input -> dog ring -> sleeve -> output, countershaft gears unloaded
+      act.length = 0;
+      act.push('inputShaft', 'g4', 'sync34', 'outputShaft');
+      syncs.find((s) => s.id === 'sync34')!.target = -1;
+      pts.length = 0;
+      pts.push(-0.16, 0, 0, X_DIRECT, 0, 0, 0.21, 0, 0);
+    } else if (ap) {
       act.push(ap.id, ap.sync, 'outputShaft');
       if (ap.id === 'gR') act.push('idler');
       const sv = syncs.find((s) => s.id === ap.sync)!;
@@ -344,13 +360,13 @@ export function createSectionB(): Section {
   const rTq = kv('토크 증폭');
   rd.body.append(rGear.row, rRatio.row, rIn.row, rOut.row, rTq.row);
   const freeCard = card('출력축 위 기어 회전수 · FREE GEARS', '02');
-  const freeRows = PAIRS.slice()
-    .sort((a, b) => ({ g1: 1, g2: 2, g3: 3, g4: 4, g5: 5, gR: 6 }[a.id] - { g1: 1, g2: 2, g3: 3, g4: 4, g5: 5, gR: 6 }[b.id]))
-    .map((p) => {
-      const v = h('b', { class: 'gx-val', text: '--' });
-      const row = h('div', { class: 'gx-row' }, [h('span', { text: p.name }), v]);
-      return { p, row, v };
-    });
+  const ORDER: Record<string, number> = { g1: 1, g2: 2, g3: 3, g4: 4, g5: 5, gR: 6 };
+  const mkRow = (id: string, name: string, p: Pair | null): { id: string; p: Pair | null; row: HTMLElement; v: HTMLElement } => {
+    const v = h('b', { class: 'gx-val', text: '--' });
+    const row = h('div', { class: 'gx-row' }, [h('span', { text: name }), v]);
+    return { id, p, row, v };
+  };
+  const freeRows = [...PAIRS.map((p) => mkRow(p.id, p.name, p)), mkRow('g4', '4단 (직결 도그)', null)].sort((a, b) => ORDER[a.id] - ORDER[b.id]);
   freeCard.body.append(
     h('p', { text: '선택되지 않은 기어도 출력축 위에서 각자의 속도로 헛돌고 있습니다. 고정된 기어만 출력축과 같은 속도입니다.' }),
     ...freeRows.map((r) => r.row),
@@ -372,7 +388,12 @@ export function createSectionB(): Section {
   function refreshReadout(): void {
     const ap = activePair();
     const nCtr = (rpm * Z_IN) / Z_CI; // magnitude
-    if (!ap) {
+    if (sel === '4') {
+      rGear.val.textContent = '4단 · 직결 (입력축 ⇄ 출력축)';
+      rRatio.val.textContent = '1.00 : 1 (직결)';
+      rOut.val.textContent = fmtRpm(rpm);
+      rTq.val.textContent = '×1.00 (카운터축 기어 무부하)';
+    } else if (!ap) {
       rGear.val.textContent = 'N (중립) — 출력 연결 끊김';
       rRatio.val.textContent = '—';
       rOut.val.textContent = '0 rpm (정지)';
@@ -386,6 +407,11 @@ export function createSectionB(): Section {
     }
     rIn.val.textContent = `${rpm.toFixed(0)} rpm · 카운터축 ${nCtr.toFixed(0)} rpm`;
     for (const r of freeRows) {
+      if (!r.p) {
+        r.v.textContent = `${fmtRpm(rpm)}${sel === '4' ? ' · 직결' : ' · 입력축과 동일'}`;
+        r.row.classList.toggle('is-on', sel === '4');
+        continue;
+      }
       const sign = r.p.id === 'gR' ? -1 : 1;
       const free = (rpm * Z_IN / Z_CI) * (r.p.zc / r.p.zo);
       const locked = ap === r.p;
@@ -418,7 +444,7 @@ export function createSectionB(): Section {
       const wIn = rpm * RPM_TO_RAD * SLOW;
       thIn += wIn * dt;
       const ap = activePair();
-      const wTarget = ap ? (ap.id === 'gR' ? -1 : 1) * (wIn / ratioOf(ap)) : 0;
+      const wTarget = sel === '4' ? wIn : ap ? (ap.id === 'gR' ? -1 : 1) * (wIn / ratioOf(ap)) : 0;
       wOut = damp(wOut, wTarget, 6, dt);
       thOut += wOut * dt;
 

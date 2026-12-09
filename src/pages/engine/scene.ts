@@ -20,8 +20,13 @@ const VALVE_TILT = 25 * DEG;
 const VALVE_DX = 0.02;
 const VALVE_Z = 0.021;
 const MAX_LIFT = 0.0075;
-const CAM_Y = 0.3201;
-const CAM_Z = 0.0658;
+/** Tappet cap top along the valve axis (from the seat) and cam base-circle radius. */
+const CAP_TOP = 0.106;
+const CAM_BASE_R = 0.0135;
+/** DOHC direct-acting bucket layout: each cam axis lies ON its valve axis, one base radius beyond the cap top. */
+const CAM_AX = CAP_TOP + CAM_BASE_R;
+const CAM_Y = CEIL_Y + CAM_AX * Math.cos(VALVE_TILT);
+const CAM_Z = VALVE_Z + CAM_AX * Math.sin(VALVE_TILT);
 const DRIVE_X = -0.105;
 const R_CRANK_PULLEY = 0.03;
 const R_CAM_PULLEY = 0.06;
@@ -30,24 +35,35 @@ const R_CAM_PULLEY = 0.06;
 export const PHASE = [0, Math.PI, Math.PI, 0] as const;
 /** Cycle offset (deg): cyl1 0, cyl3 180, cyl4 360, cyl2 540 → firing order 1-3-4-2. */
 export const FIRE_OFFSET = [0, 540, 180, 360] as const;
-const CAM_PHI_IN = [135, 225, 45, 315] as const;
-const CAM_PHI_EX = [225, 315, 135, 45] as const;
-/** Valve window (deg of the cylinder's own cycle; 0 = firing TDC). Centres follow the cam lobe phase. */
-const IN_CENTER = 450;
-const EX_CENTER = 270;
-const VALVE_DURATION = 220;
+/** Valve window (deg of the cylinder's own cycle; 0 = firing TDC): max-lift centres. IVO 340 / IVC 600, EVO 120 / EVC 380. */
+const IN_CENTER = 470;
+const EX_CENTER = 250;
+/** Crank-degree duration of the lobe (cam half-width 65 deg x 2 x 2). */
+const VALVE_DURATION = 260;
+/** Direction (deg from +Y toward +Z) of the lobe nose at max lift: straight down the valve axis toward the valve. */
+const NOSE_AT_PEAK_IN = 180 - 25;
+const NOSE_AT_PEAK_EX = 180 + 25;
+/** Static lobe nose angle at crank 0 (cam angle = crank / 2, rotating +Y toward +Z), matches scripts/build-parts.mjs. */
+const noseAt0 = (f: number, centre: number, peakDir: number): number => {
+  const peak = (f + centre) % 720;
+  return (((peakDir - peak / 2) % 360) + 360) % 360;
+};
+const CAM_PHI_IN = FIRE_OFFSET.map((f) => noseAt0(f, IN_CENTER, NOSE_AT_PEAK_IN));
+const CAM_PHI_EX = FIRE_OFFSET.map((f) => noseAt0(f, EX_CENTER, NOSE_AT_PEAK_EX));
 
 /** Stroke index of a cycle angle: 0 intake, 1 compression, 2 power, 3 exhaust. */
 export function strokeOf(alpha: number): number {
   return alpha < 180 ? 2 : alpha < 360 ? 3 : alpha < 540 ? 0 : 1;
 }
 
+/** Flat-tappet lift of the convex lobe (base + nose circle + tangent flanks): support function, = MAX_LIFT at nose, 0 at +-65 cam deg. */
 function valveLift(alpha: number, center: number): number {
   let d = (((alpha - center + 360) % 720) + 720) % 720 - 360;
   d = Math.abs(d);
   const half = VALVE_DURATION / 2;
   if (d >= half) return 0;
-  return MAX_LIFT * 0.5 * (1 + Math.cos((Math.PI * d) / half));
+  const c0 = Math.cos((half / 2) * DEG);
+  return (MAX_LIFT * (Math.cos((d / 2) * DEG) - c0)) / (1 - c0);
 }
 
 // Gas colour keyframes (alpha deg → r,g,b,opacity) for the cylinder charge.
@@ -371,8 +387,10 @@ export async function buildEngine(viewer: Viewer): Promise<EngineScene> {
   // cam bearing towers (visual only, part of the head)
   for (const z of [-CAM_Z, CAM_Z])
     for (let i = 0; i < 5; i++) {
-      const t = mesh(new THREE.BoxGeometry(0.012, 0.03, 0.03), 'head', mHead);
-      t.position.set(-0.0455 + PITCH * i, 0.295, z);
+      const y0 = CEIL_Y + 0.0425;
+      const y1 = CAM_Y + 0.0155 + 0.006;
+      const t = mesh(new THREE.BoxGeometry(0.012, y1 - y0, 0.034), 'head', mHead);
+      t.position.set(-0.0455 + PITCH * i, (y0 + y1) / 2, z);
       gHead.add(t);
     }
 
@@ -416,7 +434,7 @@ export async function buildEngine(viewer: Viewer): Promise<EngineScene> {
   }
   const valves: ValveRig[] = [];
   const springGeo = new THREE.TubeGeometry(new Helix(0.0085, 0.043, 7), 120, 0.0012, 5, false);
-  const capGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.006, 16);
+  const capGeo = new THREE.CylinderGeometry(0.013, 0.013, 0.006, 20);
   const retGeo = new THREE.CylinderGeometry(0.0105, 0.0105, 0.003, 14);
   let vi = 0;
   for (let c = 0; c < 4; c++)
@@ -923,13 +941,13 @@ export async function buildEngine(viewer: Viewer): Promise<EngineScene> {
       gasMats[c].color.setRGB(gas.r, gas.g, gas.b);
       gasMats[c].opacity = gas.a;
       const as = a > 600 ? a - 720 : a;
-      const spark = !diesel && as > -14 && as < 14 ? 1 - Math.abs(as + 1) / 15 : 0;
+      const spark = !diesel && as > -17 && as < -3 ? 1 - Math.abs(as + 10) / 7 : 0; // ~10 deg BTDC
       const burn = diesel
         ? as > -14 && as < 180
           ? smoothstep(-3, 12, as) * Math.exp(-Math.max(as, 0) / 45)
           : 0
-        : a < 180
-          ? Math.exp(-a / 30)
+        : as > -9 && as < 180
+          ? smoothstep(-9, 4, as) * Math.exp(-Math.max(as, 0) / 30)
           : 0;
       const hot = diesel ? a < 70 || a > 714 : a < 60 || a > 690;
       const ign = diesel ? smoothstep(-6, 2, as) * (1 - smoothstep(4, 16, as)) * (as > -14 && as < 40 ? 1 : 0) : 0;

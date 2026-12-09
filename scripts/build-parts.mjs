@@ -207,28 +207,28 @@ parts.cylinder_block = { defl: 0.0008, build() {
 // ---- camshafts
 function camshaft(kind) {
   const P = 0.091, base = 0.0135, lift = 0.0075;
-  const peakCrank = (F) => ((F + (kind === 'intake' ? 450 : 270)) % 720);
+  const centre = kind === 'intake' ? 470 : 250; // max-lift crank deg after own firing TDC (IVO 340/IVC 600, EVO 120/EVC 380)
+  const peakDir = kind === 'intake' ? 155 : 205; // nose direction (deg from +Y toward +Z) at max lift: down the 25 deg tilted valve axis
+  const peakCrank = (F) => ((F + centre) % 720);
   const F = [0, 540, 180, 360]; // firing TDC (crank deg) for cyl1,2,3,4 (order 1-3-4-2)
-  const nose = F.map(f => (((-peakCrank(f) / 2) % 360) + 360) % 360);
+  const nose = F.map(f => (((peakDir - peakCrank(f) / 2) % 360) + 360) % 360);
   const items = [cyl('x', 1.5*P - 0.0, 0, 0, 0.011, 4*P + 0.04)];
   // shaft spans from x=-0.065 to 0.3
   items[0] = cyl('x', (-0.065 + 0.30)/2, 0, 0, 0.011, 0.365);
   for (let i = -1; i < 4; i++) items.push(cyl('x', i*P + P/2, 0, 0, 0.0155, 0.014)); // journals
   for (let c = 0; c < 4; c++) for (const dx of [-0.02, 0.02]) {
     const n = nose[c] * D2R;
-    const pts = [];
-    const N = 72;
-    for (let j = 0; j < N; j++) {
-      const th = (j/N)*2*Math.PI - Math.PI; // angle relative to nose
-      const hw = 65*D2R;
-      const r = base + (Math.abs(th) < hw ? lift * 0.5 * (1 + Math.cos(Math.PI*th/hw)) : 0);
-      const a = n + th; // direction measured from +Y toward +Z
-      pts.push([r*Math.cos(a), r*Math.sin(a)]); // (y,z)
-    }
+    // flat-follower lobe: base circle + nose circle joined by tangent flanks (convex), opening half-width 65 cam deg
+    // => crank duration 260. Flat-tappet lift = support function = lift*(cos(phi)-cos(al))/(1-cos(al)), phi = angle from nose.
+    const al = 65*D2R, rn = (base - (lift*Math.cos(al))/(1-Math.cos(al))), cn = lift + base - rn;
+    const loc = [];
+    for (let j = 0; j <= 24; j++) { const t = -al + (2*al*j)/24; loc.push([cn + rn*Math.cos(t), rn*Math.sin(t)]); }
+    for (let j = 0; j <= 48; j++) { const t = al + ((2*Math.PI - 2*al)*j)/48; loc.push([base*Math.cos(t), base*Math.sin(t)]); }
+    const pts = loc.map(([u, v]) => [u*Math.cos(n) - v*Math.sin(n), u*Math.sin(n) + v*Math.cos(n)]); // (y,z)
     items.push(prismC(pts, 'YZ', c*P + dx, 0.012));
   }
   const lobes = F.map((f, c) => ({ cylinder: c + 1, x: c*P, noseDegAtCrank0: nose[c] }));
-  notes['camshaft_' + kind] = `Axis X, origin at cyl1 (x=0); shaft centred on y=z=0. 2 lobes per cylinder at x=c*0.091+-0.02 (8 lobes). Lobe nose direction = +Y rotated about +X (right-handed, +Y toward +Z) by angle phi. Static phi values (cam angle 0 == crank angle 0 == cyl1 firing TDC): cyl1 ${nose[0]}, cyl2 ${nose[1]}, cyl3 ${nose[2]}, cyl4 ${nose[3]} deg. Cam rotates +about X at half crank speed; valve directly above (+Y) opens max when rotated nose points +Y. Firing order 1-3-4-2 (firing TDC crank deg: cyl1 0, cyl3 180, cyl4 360, cyl2 540); max lift at ${kind === 'intake' ? '450' : '270'} crank deg after own firing TDC. Base circle r ${base}, lift ${lift}, shaft r 0.011.`;
+  notes['camshaft_' + kind] = `Axis X, origin at cyl1 (x=0); shaft centred on y=z=0. 2 lobes per cylinder at x=c*0.091+-0.02 (8 lobes). Lobe nose direction = +Y rotated about +X (right-handed, +Y toward +Z) by angle phi. Static phi values (cam angle 0 == crank angle 0 == cyl1 firing TDC): cyl1 ${nose[0]}, cyl2 ${nose[1]}, cyl3 ${nose[2]}, cyl4 ${nose[3]} deg. Cam rotates +about X at half crank speed; the valve opens max when the rotated nose points down its axis toward the valve (155 deg intake / 205 deg exhaust, i.e. valve tilted 25 deg about X). Cam axis in the scene lies ON the valve axis: seat + 0.1195*(cos25,-/+sin25) = (y 0.3458, z -/+0.0715) for intake/exhaust. Firing order 1-3-4-2 (firing TDC crank deg: cyl1 0, cyl3 180, cyl4 360, cyl2 540); max lift at ${centre} crank deg after own firing TDC. Base circle r ${base}, lift ${lift}, shaft r 0.011.`;
   return fuse(...items);
 }
 parts.camshaft_intake = { defl: 0.0004, build: () => camshaft('intake'), notes: '' };

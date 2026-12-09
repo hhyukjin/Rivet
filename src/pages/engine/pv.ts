@@ -43,9 +43,9 @@ export function pressure(alpha: number, v: number, mode: FuelMode = 'gasoline'):
   const p = comp(v);
   if (alpha >= 540) {
     if (alpha < 704) return p;
-    return p * (1 + (BURN - 1) * smoothstep(-8, 8, alpha - 720));
+    return p * (1 + (BURN - 1) * smoothstep(-8, 15, alpha - 720));
   }
-  if (alpha < 180) return p * (1 + (BURN - 1) * smoothstep(-8, 8, alpha));
+  if (alpha < 180) return p * (1 + (BURN - 1) * smoothstep(-8, 15, alpha));
   // blow-down 180..200
   return 1 + (p * BURN - 1) * (1 - smoothstep(180, 200, alpha));
 }
