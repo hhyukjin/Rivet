@@ -619,22 +619,24 @@ export async function buildJet(): Promise<JetModel> {
   }
 
   // ---- reduction gearbox (turboprop)
-  const gearSpin: { obj: THREE.Object3D; k: number }[] = [];
+  const gearSpin: { obj: THREE.Object3D; k: number; off: number }[] = [];
   {
     const hm = reg('gearbox', clipped(castIron({ color: 0x4a5258, metalness: 0.7, roughness: 0.45 })));
     gAdd(gGear, mk(lathe(GEAR_PROF, 64), hm, 'gearbox', true));
     gGear.lines.push(...cutLine(GEAR_PROF));
     const gm = reg('gearbox', clipped(steel({ color: 0xc9a46a, roughness: 0.35, metalness: 0.85 })));
-    const bull = mk(gearGeo(0.17, 28, 0.05), gm, 'gearbox', true);
+    // pitch radii (mid-tooth) are in the ratio 28:9 and the centre distance equals their sum + tip/root clearance, so teeth interleave
+    const bull = mk(gearGeo(0.16, 28, 0.05), gm, 'gearbox', true);
     bull.position.x = -0.42;
     gAdd(gGear, bull);
-    gearSpin.push({ obj: bull, k: 1 });
+    gearSpin.push({ obj: bull, k: 1, off: 0 });
     for (let i = 0; i < 3; i++) {
-      const p = mk(gearGeo(0.055, 10, 0.05), gm, 'gearbox', true);
-      const a = Math.PI * (0.5 + i * 0.5) + 0.0;
-      p.position.set(-0.42, 0.235 * Math.cos(a + Math.PI / 2), 0.235 * Math.sin(a + Math.PI / 2));
+      const p = mk(gearGeo(0.0517, 9, 0.05), gm, 'gearbox', true);
+      const phi = Math.PI * (1 + i * 0.5); // polar angle (y-z plane) of this pinion as seen from the bull gear
+      p.position.set(-0.42, 0.241 * Math.cos(phi), 0.241 * Math.sin(phi));
       gAdd(gGear, p);
-      gearSpin.push({ obj: p, k: -0.17 / 0.055 });
+      // external mesh: B = phi + pi - pi/zp - (zb/zp) (A - phi)
+      gearSpin.push({ obj: p, k: -28 / 9, off: phi + Math.PI - Math.PI / 9 + (28 / 9) * phi });
     }
     const shaft = new THREE.CylinderGeometry(0.045, 0.045, 0.7, 20);
     shaft.rotateZ(Math.PI / 2);
@@ -1024,7 +1026,7 @@ export async function buildJet(): Promise<JetModel> {
     for (const s of spin1) s.pivot.rotation.x = a1v + s.phase;
     for (const s of spin2) s.pivot.rotation.x = a2 + s.phase;
     propPivot.rotation.x = ap;
-    for (const gs of gearSpin) gs.obj.rotation.x = ap * gs.k;
+    for (const gs of gearSpin) gs.obj.rotation.x = ap * gs.k + gs.off;
 
     // highlight + heat glow
     const pulse = 0.5 + 0.5 * Math.sin(t * 5);
