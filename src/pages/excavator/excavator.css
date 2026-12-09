@@ -14,8 +14,8 @@
   pointer-events: none;
   z-index: 5;
 }
-.joy { display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
-.joy-title { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; }
+.joy { display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; pointer-events: none; }
+.joy-title { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; color: var(--text-2); text-transform: uppercase; }
 .joy-base {
   position: relative;
   width: 132px;
@@ -46,7 +46,7 @@
   pointer-events: none;
   z-index: 2;
 }
-.joy-l { position: absolute; font-size: 9px; max-width: 34px; white-space: normal; text-align: center; line-height: 1.1; color: var(--text-2); pointer-events: none; z-index: 1; }
+.joy-l { position: absolute; font-size: 9.5px; white-space: nowrap; text-align: center; line-height: 1.1; color: var(--text-2); pointer-events: none; z-index: 1; }
 .joy-up { top: 3px; left: 50%; transform: translateX(-50%); }
 .joy-down { bottom: 3px; left: 50%; transform: translateX(-50%); }
 .joy-left { left: 4px; top: 50%; transform: translateY(-50%); }
@@ -186,7 +186,7 @@ kbd {
 @media (max-width: 900px) {
   .joy-base { width: 104px; height: 104px; }
   .joy-knob { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
-  .joy-l { font-size: 8.5px; }
+  .joy-l { font-size: 9px; }
   .exc-joys { bottom: 66px; left: 10px; right: 10px; }
   .drive-pad { left: 10px; bottom: 202px; }
   .exc-page[data-rail='closed'] .control-bar { bottom: 202px; left: auto; right: 10px; transform: none; max-width: calc(100% - 180px); }
@@ -257,3 +257,7 @@ kbd {
 .exc-circuit .hc-tank { fill: none; stroke: var(--text-2); stroke-width: 2; }
 .exc-circuit-legend { display: flex; align-items: center; gap: 8px; font: 10px var(--font-mono); color: var(--muted); margin: 0 0 8px; }
 .exc-circuit-legend i { flex: 1; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--cold), var(--accent) 60%, var(--hot)); }
+
+/* R14-13: one-shot pulse on the help button when the panel starts closed */
+.exc-help-pulse { animation: exc-help-pulse 1.1s ease-out 1; }
+@keyframes exc-help-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 122, 26, 0.7); } 100% { box-shadow: 0 0 0 12px rgba(255, 122, 26, 0); } }

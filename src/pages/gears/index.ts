@@ -5,9 +5,9 @@ import { GearVoice } from './audio';
 import { Viewer } from '../../core/Viewer';
 import { easeInOut, damp } from '../../core/math';
 import { createLayout, hudTag, isPhone, type PageLayout } from '../../ui/layout';
-import { h, slider, toggle, iconButton, icons, segmented, card } from '../../ui/controls';
+import { h, slider, iconButton, icons, segmented, card } from '../../ui/controls';
 import { disposeGearCache } from './gearGeo';
-import type { Section } from './common';
+import type { Section, LabelMode } from './common';
 import { createSectionA } from './sectionA';
 import { createSectionB } from './sectionB';
 import { createSectionC } from './sectionC';
@@ -52,7 +52,7 @@ export default function create(): Page {
         return;
       }
       loading.remove();
-      for (const s of sections) s.bind?.({ viewer: v, flyTo: (p, t) => flyToLocal(s, p, t) });
+      for (const s of sections) s.bind?.({ viewer: v, flyTo: (p, t, d) => flyToLocal(s, p, t, d) });
       const byId: Record<Id, Section> = { ratio: A, box: B, diff: C };
       for (const s of sections) {
         s.group.position.x = OFFSET[s.id];
@@ -77,7 +77,9 @@ export default function create(): Page {
       const tgtFrom = new THREE.Vector3();
       const tgtTo = new THREE.Vector3();
       let tw = 1;
-      const flyToLocal = (s: Section, pos: readonly [number, number, number], target: readonly [number, number, number]): void => {
+      let twDur = 1.2;
+      const flyToLocal = (s: Section, pos: readonly [number, number, number], target: readonly [number, number, number], seconds = 1.2): void => {
+        twDur = seconds;
         camFrom.copy(v.camera.position);
         tgtFrom.copy(v.controls.target);
         camTo.set(pos[0] + OFFSET[s.id], pos[1], pos[2]);
@@ -103,7 +105,23 @@ export default function create(): Page {
         value: 'ratio',
         onChange: (id) => switchTo(byId[id]),
       });
-      const sw = h('div', { class: 'gx-switch' }, [tabs.el]);
+      let labMode: LabelMode = isPhone() ? 'off' : 'key';
+      const labSeg = segmented<LabelMode>({
+        ariaLabel: '라벨 표시',
+        options: [
+          { value: 'key', label: '핵심' },
+          { value: 'all', label: '전체' },
+          { value: 'off', label: '끔' },
+        ],
+        value: labMode,
+        onChange: (m) => {
+          labMode = m;
+          for (const s of sections) s.setLabelMode(m);
+        },
+      });
+      for (const s of sections) s.setLabelMode(labMode);
+      const labWrap = h('div', { class: 'field gx-labfield' }, [h('div', { class: 'field-head' }, [h('span', { class: 'field-label', text: '라벨' })]), labSeg.el]);
+      const sw = h('div', { class: 'gx-switch' }, [tabs.el, labWrap]);
       lay.rail.append(sw);
 
       const partCard = card('부품 정보 · PART', '00');
@@ -138,6 +156,16 @@ export default function create(): Page {
       cleanups.push(() => quizCtl.dispose());
       lay.rail.append(quizCard.el);
 
+      // card numbers follow DOM order (01, 02, ...)
+      const renumber = (): void => {
+        let n = 0;
+        lay.rail.querySelectorAll<HTMLElement>(':scope > .card, :scope > .gx-panel > .card').forEach((c) => {
+          const b = c.querySelector('.card-title > b');
+          if (b) b.textContent = String(++n).padStart(2, '0');
+        });
+      };
+      renumber();
+
       // ------------------------------------------------ HUD
       const tag = hudTag('섹션', 'A · 기어비');
       lay.hud.append(tag.el);
@@ -154,9 +182,8 @@ export default function create(): Page {
         },
       });
       const spd = slider({ label: '재생 속도', min: 0.25, max: 2, step: 0.25, value: 1, format: (x) => `${x.toFixed(2)}×`, onInput: (x) => (speed = x) });
-      const tLabels = toggle({ label: '라벨', checked: !isPhone(), onChange: (c) => v.setLabelsVisible(c) });
       const resetCam = iconButton({ icon: icons.reset, label: '카메라 초기화', onClick: () => flyTo(cur) });
-      const shared = [h('div', { class: 'control-sep' }), playBtn.el, spd.el, tLabels.el, resetCam.el];
+      const shared = [h('div', { class: 'control-sep' }), playBtn.el, spd.el, resetCam.el];
       const buildBar = (s: Section): void => {
         lay.controlBar.replaceChildren(...s.controls, ...shared);
       };
@@ -184,6 +211,7 @@ export default function create(): Page {
         tabs.set(cur.id);
         panelEl.replaceWith(cur.panel);
         panelEl = cur.panel;
+        renumber();
         buildBar(cur);
         tag.set('섹션', TAGS[cur.id]);
         gridYTarget = cur.gridY;
@@ -241,7 +269,7 @@ export default function create(): Page {
       // ------------------------------------------------ frame loop
       const unsub = v.onUpdate((dt) => {
         if (tw < 1) {
-          tw = Math.min(1, tw + dt / 1.2);
+          tw = Math.min(1, tw + dt / twDur);
           const k = easeInOut(tw);
           v.camera.position.lerpVectors(camFrom, camTo, k);
           v.controls.target.lerpVectors(tgtFrom, tgtTo, k);
@@ -260,7 +288,7 @@ export default function create(): Page {
       });
       cleanups.push(unsub);
 
-      v.setLabelsVisible(!isPhone());
+      v.setLabelsVisible(true);
       if (window.innerWidth <= 900) lay.setRailOpen(false);
     },
 

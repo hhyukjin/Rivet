@@ -29,6 +29,16 @@ export function titAt(type: EngineType, n2: number): number {
   return (800 + 700 * n2 * n2 * n2) * TIT_K[type];
 }
 
+const CP_AIR = 1.005;
+const CP_GAS = 1.15;
+const ETA_MECH = 0.99;
+/** Extra shaft work per type (K of core air at full N1): fan + LPC share (turbofan), free power turbine (turboprop). */
+const EXTRA_WORK_K: Record<EngineType, number> = { turbofan: 150, turbojet: 0, turboprop: 300 };
+/** Temperature drop across the turbines (K): compressor work (+ fan / prop work) / (cp_gas ratio * eta_mech). */
+export function turbineDrop(type: EngineType, n1: number, n2: number): number {
+  return ((CP_AIR / (CP_GAS * ETA_MECH)) * (TC_COEF[type] * n2 * n2 + EXTRA_WORK_K[type] * n1 * n1));
+}
+
 /**
  * Simplified two-spool turbofan model. All plausible-but-not-exact; n1/n2 are 0..1 (fractions of 100 %).
  * No allocations in `step`.
@@ -144,13 +154,9 @@ export class EngineSim {
     const abT = this.type === 'turbojet' && this.afterburner && this.state === 'running' && this.u > 0.55 ? 1 : 0;
     this.ab = damp(this.ab, abT, abT > this.ab ? 4 : 5, dt);
     if (this.ab < 0.002 && abT === 0) this.ab = 0;
-    const n25 = Math.pow(this.n2, 2.5);
-    const egtT =
-      this.type === 'turbojet'
-        ? 15 + this.fuelOn * (330 + 640 * n25) // EGT is measured before the afterburner; the variable nozzle opens so it does not rise
-        : this.type === 'turboprop'
-          ? 15 + this.fuelOn * (240 + 470 * n25)
-          : 15 + this.fuelOn * (285 + 560 * n25);
+    // EGT from the turbine work balance: the turbine must supply the compressor work (plus fan/LPC share or power-turbine work),
+    // dT_turb = cp_air/(cp_gas*eta_mech) * (compressor dT + extra shaft work expressed as K of core air).
+    const egtT = 15 + this.fuelOn * (titAt(this.type, this.n2) - turbineDrop(this.type, this.n1, this.n2) - 15); // measured before the afterburner
     this.egt = damp(this.egt, egtT, egtT > this.egt ? 1 / 1.2 : 1 / 2.5, dt);
   }
 

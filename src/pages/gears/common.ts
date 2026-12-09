@@ -11,6 +11,8 @@ export interface PartInfo {
   fact?: string;
 }
 
+export type LabelMode = 'key' | 'all' | 'off';
+
 /** Everything a page section (A/B/C) exposes to index.ts. */
 export interface Section {
   readonly id: 'ratio' | 'box' | 'diff';
@@ -29,6 +31,8 @@ export interface Section {
   update(dt: number): void;
   /** info for the part card; null if unknown */
   info(id: string): PartInfo | null;
+  /** rail label segment (key / all / off) */
+  setLabelMode(mode: LabelMode): void;
   /** called on enter (true) / leave (false) */
   setActive(active: boolean): void;
   dispose(): void;
@@ -36,7 +40,7 @@ export interface Section {
 
 export interface SectionCtx {
   viewer: Viewer;
-  flyTo(pos: readonly [number, number, number], target: readonly [number, number, number]): void;
+  flyTo(pos: readonly [number, number, number], target: readonly [number, number, number], seconds?: number): void;
 }
 
 export interface Mats {
@@ -107,6 +111,10 @@ export class Highlighter {
       const m = hot ? (mesh.userData.hoverMat ?? this.mats.hover) : on ? (mesh.userData.activeMat ?? this.mats.active) : null;
       mesh.material = m ?? (mesh.userData.base as THREE.Material);
     }
+  }
+  /** Repaint every id (after base / activeMat userData changed). */
+  refresh(): void {
+    for (const id of this.byId.keys()) this.paint(id);
   }
   setHover(id: string | null): void {
     if (id === this.hov) return;

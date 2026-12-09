@@ -49,6 +49,7 @@ export interface HeliScene {
   setLabelsActive(id: string | null): void;
   onLabelClick(fn: (id: string) => void): void;
   resetYaw(): void;
+  setView(m: 'close' | 'full'): void;
   dispose(): void;
 }
 
@@ -526,13 +527,17 @@ export function buildHeli(V: Viewer): HeliScene {
   const cMid = new THREE.Color(0xd8d2c8);
   const cHigh = new THREE.Color(0xff6a00);
 
+  let viewScale = 0.35;
+  let viewScaleT = 0.35;
   const arrowLen = (theta: number, z: number): number => {
     const s = z / G.R;
-    return clamp(0.8 * (theta / (10 * DEG)) * s * s, -1.3, 1.3);
+    return clamp(0.8 * (theta / (10 * DEG)) * s * s, -1.3, 1.3) * viewScale;
   };
 
   // ------------------------------------------------------------ update
   const update = (inp: HeliInput, dt: number): void => {
+    viewScale = damp(viewScale, viewScaleT, 8, dt);
+    streakMat.opacity = 0.12 + (0.5 - 0.12) * ((viewScale - 0.35) / 0.65);
     S.c = damp(S.c, inp.c, 9, dt);
     S.f = damp(S.f, inp.f, 9, dt);
     S.r = damp(S.r, inp.r, 9, dt);
@@ -948,6 +953,9 @@ export function buildHeli(V: Viewer): HeliScene {
     },
     onLabelClick(fn) {
       labelClick = fn;
+    },
+    setView(m) {
+      viewScaleT = m === 'close' ? 0.35 : 1;
     },
     resetYaw() {
       yaw = 0;

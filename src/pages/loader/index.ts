@@ -134,7 +134,7 @@ export default function create(): Page {
       onHelp: () => toggleHelp(),
     });
     input = inp;
-    const joyL = createJoystick('주행 · 조향', { up: '전진', down: '후진', left: '좌<br>조향', right: '우<br>조향' });
+    const joyL = createJoystick('주행 · 조향', { up: '전진', down: '후진', left: '좌 조향', right: '우 조향' });
     const joyR = createJoystick('붐 · 버킷', { up: '붐 ↑', down: '붐 ↓', left: '덤프', right: '롤백' });
     inp.attachJoysticks(joyL, joyR);
     stage.append(h('div', { class: 'ldr-joys' }, [joyL.el, joyR.el]));
@@ -166,6 +166,7 @@ export default function create(): Page {
       const open = force ?? help.dataset.open !== 'true';
       help.dataset.open = String(open);
       helpBtn.setActive(open);
+      try { localStorage.setItem('rivet.help.loader', open ? 'open' : 'closed'); } catch { /* storage unavailable */ }
     }
 
     // ------------------------------------------------------------------ HUD + control bar
@@ -189,10 +190,15 @@ export default function create(): Page {
     const helpBtn = iconButton({ icon: '?', label: '키 안내', showLabel: true, active: true, onClick: () => toggleHelp() });
     const resetBtn = iconButton({ icon: icons.reset, label: '초기화 (R)', showLabel: true, onClick: () => fullReset() });
     lay.controlBar.append(camSeg.el, h('span', { class: 'control-sep' }), helpBtn.el, resetBtn.el);
-    // closed by default on phones/tablets so it never covers the HUD / machine
-    const smallScreen = window.matchMedia('(max-width: 900px)').matches;
-    help.dataset.open = String(!smallScreen);
-    helpBtn.setActive(!smallScreen);
+    // R14-13: first visit opens the help, later visits start closed (state persisted)
+    let helpSaved: string | null = null;
+    try { helpSaved = localStorage.getItem('rivet.help.loader'); } catch { /* storage unavailable */ }
+    const helpStartOpen = helpSaved === null || helpSaved === 'open';
+    help.dataset.open = String(helpStartOpen);
+    helpBtn.setActive(helpStartOpen);
+    try { if (helpSaved === null) localStorage.setItem('rivet.help.loader', 'closed'); } catch { /* storage unavailable */ }
+    if (!helpStartOpen) helpBtn.el.classList.add('ldr-help-pulse');
+    if (window.matchMedia('(max-width: 900px)').matches) toggleHelp(false);
 
     // ------------------------------------------------------------------ rail
     // 01 mission

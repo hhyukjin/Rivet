@@ -31,3 +31,12 @@
 .control-bar { width: max-content; max-width: calc(100% - 32px); gap: 8px 16px; padding: 8px 14px; }
 .control-bar .toggle, .control-bar .btn { white-space: nowrap; }
 @media (min-width: 901px) { .control-bar { flex-wrap: nowrap; } }
+
+.gx-labfield { margin: 0; }
+.gx-labfield .segmented { width: 100%; }
+.gx-labfield .segmented button { flex: 1; }
+.gx-legend { display: grid; gap: 4px; margin-top: 12px; font-size: 11.5px; color: var(--text-2); }
+.gx-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; }
+.gx-dot-blue { background: #4fc3f7; }
+.gx-dot-orange { background: var(--accent); }
+.gx-row.gx-nowrap .gx-val { white-space: nowrap; }

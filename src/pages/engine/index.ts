@@ -72,6 +72,11 @@ export default function create(): Page {
       let hover: string | null = null;
       let zoomMul = 1;
       let zoomTarget = 1;
+      // exploded view: raise the look-at point so cams/plugs (+0.58 in y) fit above the bottom control bar
+      const EXPLODED_ZOOM = 2.7;
+      const EXPLODED_SHIFT_Y = 0.2;
+      let shiftTarget = 0;
+      let shiftCur = 0;
       let focusTimer = 0;
       let fuel: FuelMode = 'gasoline';
       const strokeSet = (): typeof STROKES | typeof STROKES_DIESEL => (fuel === 'diesel' ? STROKES_DIESEL : STROKES);
@@ -293,7 +298,8 @@ export default function create(): Page {
       const tXray = mkToggle('X-ray', false, (c) => engine?.setXray(c));
       const tExp = mkToggle('분해도', false, (c) => {
         engine?.setExploded(c);
-        zoomTarget = c ? 2.1 : 1;
+        zoomTarget = c ? EXPLODED_ZOOM : 1;
+        shiftTarget = c ? EXPLODED_SHIFT_Y : 0;
       });
       const labSeg = segmented<'core' | 'all' | 'off'>({
         ariaLabel: '라벨 표시',
@@ -383,6 +389,7 @@ export default function create(): Page {
         closeUp = on;
         zoomSeg.set(on ? 'close' : 'default');
         zoomTarget = zoomMul = 1;
+        shiftTarget = shiftCur = 0;
       }
       function applyFuel(m: FuelMode): void {
         fuel = m;
@@ -553,6 +560,15 @@ export default function create(): Page {
           dir.subVectors(V.camera.position, V.controls.target).multiplyScalar(ratio);
           V.camera.position.copy(V.controls.target).add(dir);
           V.controls.maxDistance = Math.max(4, baseDist * 4);
+        }
+
+        if (Math.abs(shiftCur - shiftTarget) > 0.0004) {
+          const nextShift = damp(shiftCur, shiftTarget, 4, dt);
+          const dy = nextShift - shiftCur;
+          shiftCur = nextShift;
+          V.camera.position.y += dy;
+          V.controls.target.y += dy;
+          V.controls.update();
         }
 
         // HUD

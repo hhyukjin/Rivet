@@ -21,10 +21,13 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
 const setText = (el: HTMLElement | SVGElement, s: string): void => {
   if (el.textContent !== s) el.textContent = s;
 };
-const sgn = (v: number, d = 1): string => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d);
+const sgn = (v: number, d = 1): string => {
+  if (Math.abs(v) < 0.5 * Math.pow(10, -d)) return (0).toFixed(d);
+  return (v > 0 ? '+' : '−') + Math.abs(v).toFixed(d);
+};
 const CAM = {
   close: { pos: [2.7, 0.55, 3.1], target: [0, -0.5, 0] },
-  full: { pos: [7.8, 2.6, 8.6], target: [0, -1.5, 1.0] },
+  full: { pos: [7.8, 2.6, 8.6], target: [-1.4, -1.5, 1.0] },
 } as const;
 
 export default function create(): Page {
@@ -381,6 +384,7 @@ export default function create(): Page {
         camTo.set(CAM[k].pos[0], CAM[k].pos[1], CAM[k].pos[2]);
         tgTo.set(CAM[k].target[0], CAM[k].target[1], CAM[k].target[2]);
         tw = 0;
+        heli?.setView(k);
         camBtns[0].setAttribute('aria-pressed', String(k === 'close'));
         camBtns[1].setAttribute('aria-pressed', String(k === 'full'));
       }

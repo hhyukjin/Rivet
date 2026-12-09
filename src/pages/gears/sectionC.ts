@@ -5,7 +5,7 @@ import { damp } from '../../core/math';
 import { h, slider, segmented, card, toggle, button } from '../../ui/controls';
 import type { Viewer } from '../../core/Viewer';
 import { gearGeometry } from './gearGeo';
-import { Highlighter, makeMats, disposeGroup, RPM_TO_RAD, type Section, type SectionCtx } from './common';
+import { Highlighter, makeMats, disposeGroup, RPM_TO_RAD, type Section, type LabelMode, type SectionCtx } from './common';
 import { PART_INFO, DIFF_EDU, SCENARIOS, SECTION_INTRO } from './content';
 
 const DM = 0.006;
@@ -298,6 +298,13 @@ export async function createSectionC(): Promise<Section> {
   addL(7, '액슬', group, new THREE.Vector3(0.28, 0.012, 0), 20, -34);
   addL(8, '좌측 바퀴', group, new THREE.Vector3(-WHEEL_X + 0.1, WHEEL_R + 0.01, 0), 24, -24);
   addL(9, '우측 바퀴', group, new THREE.Vector3(WHEEL_X - 0.1, WHEEL_R + 0.01, 0), -24, -24);
+  // key labels: ring gear, spider pinion, side gears, wheel rpm
+  const KEY_LABELS = new Set([1, 3, 4, 5, 7, 8].map((i) => labels[i]));
+  let labMode: LabelMode = 'key';
+  let active = true;
+  const applyLabels = (): void => {
+    for (const l of labels) l.setVisible(active && (labMode === 'all' || (labMode === 'key' && KEY_LABELS.has(l))));
+  };
   const labL = labels[7];
   const labR = labels[8];
   for (const l of [labL, labR]) {
@@ -519,7 +526,7 @@ export async function createSectionC(): Promise<Section> {
   return {
     id: 'diff',
     group,
-    cam: { pos: [0.4, 0.45, 1.2], target: [0, -0.04, 0] },
+    cam: { pos: [0.1, 0.32, 1.05], target: [0, 0, 0] },
     gridY: -WHEEL_R - 0.002,
     panel,
     controls: [scnWrap],
@@ -559,9 +566,14 @@ export async function createSectionC(): Promise<Section> {
       }
     },
     info: (id) => PART_INFO[id] ?? null,
+    setLabelMode(m) {
+      labMode = m;
+      applyLabels();
+    },
     setActive(a) {
       group.visible = a;
-      for (const l of labels) l.setVisible(a);
+      active = a;
+      applyLabels();
     },
     dispose() {
       for (const l of labels) l.dispose();

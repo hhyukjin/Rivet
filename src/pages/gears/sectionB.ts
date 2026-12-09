@@ -6,7 +6,7 @@ import type { Viewer } from '../../core/Viewer';
 import { h, slider, segmented, card } from '../../ui/controls';
 import { isPhone } from '../../ui/layout';
 import { gearGeometryX, meshAngle, disposeGearCache } from './gearGeo';
-import { Highlighter, makeMats, disposeGroup, RPM_TO_RAD, type Section, type Mats } from './common';
+import { Highlighter, makeMats, disposeGroup, RPM_TO_RAD, type Section, type Mats, type LabelMode, type SectionCtx } from './common';
 import { PART_INFO, BOX_EDU, SECTION_INTRO } from './content';
 
 const M = 0.004;
@@ -57,6 +57,12 @@ export function createSectionB(): Section {
   const group = new THREE.Group();
   const labels: Label[] = [];
   const geos: THREE.BufferGeometry[] = [];
+  // power-path look: engaged pair glows orange, shafts get a faint tint, idle gears fade back
+  const pathMat = new THREE.MeshStandardMaterial({ color: 0xd9a47a, metalness: 0.6, roughness: 0.4, emissive: new THREE.Color(0xff7a1a), emissiveIntensity: 0.35 });
+  const shaftTint = new THREE.MeshStandardMaterial({ color: 0x6b757c, metalness: 0.6, roughness: 0.5, emissive: new THREE.Color(0xff7a1a), emissiveIntensity: 0.08 });
+  const dimMat = new THREE.MeshStandardMaterial({ color: 0x6b747a, metalness: 0.5, roughness: 0.55, transparent: true, opacity: 0.55 });
+  const GEAR_IDS = new Set(['constMesh', 'g1', 'g2', 'g3', 'g4', 'g5', 'gR', 'idler']);
+  const SHAFT_IDS = new Set(['inputShaft', 'counterShaft', 'outputShaft']);
 
   // ---- helpers
   const shaftGeo = new THREE.CylinderGeometry(1, 1, 1, 24).rotateZ(-Math.PI / 2);
@@ -204,8 +210,7 @@ export function createSectionB(): Section {
     if (p.id === 'gR') continue;
     lab(gi++, p.name, p.x, p.zo * M * 0.5 + 0.007, 0.0, 0, -22, 'pair', p.id);
   }
-  type LabMode = 'key' | 'all' | 'off';
-  let labMode: LabMode = isPhone() ? 'off' : 'key';
+  let labMode: LabelMode = isPhone() ? 'off' : 'key';
   let sectionActive = false;
   let viewer: Viewer | null = null;
   const tmpV = new THREE.Vector3();
@@ -250,24 +255,9 @@ export function createSectionB(): Section {
       l.label.setVisible(show);
     }
   };
-  const labSeg = segmented<LabMode>({
-    ariaLabel: '라벨 표시',
-    options: [
-      { value: 'key', label: '핵심' },
-      { value: 'all', label: '전체' },
-      { value: 'off', label: '끔' },
-    ],
-    value: labMode,
-    onChange: (v) => {
-      labMode = v;
-      applyLabels();
-    },
-  });
-  const labWrap = h('div', { class: 'field' }, [h('div', { class: 'field-head' }, [h('span', { class: 'field-label', text: '라벨' })]), labSeg.el]);
-
   // ---- power flow particles
   const FLOW_N = 70;
-  const flow = new FlowSystem({ count: FLOW_N, size: 0.0034, blending: 'additive', opacity: 0.95, detail: 6 });
+  const flow = new FlowSystem({ count: FLOW_N, size: 0.0017, blending: 'normal', opacity: 0.95, detail: 6 });
   (flow.mesh.material as THREE.Material).depthTest = false;
   flow.mesh.renderOrder = 20;
   group.add(flow.mesh);
@@ -302,6 +292,19 @@ export function createSectionB(): Section {
   /** id + sleeve of the engaged gear incl. the direct-drive 4th (no pair) */
   const activeSel = (): { id: string; sync: string } | null => (sel === '4' ? { id: 'g4', sync: 'sync34' } : activePair());
 
+  let fly: SectionCtx['flyTo'] | null = null;
+  /** slide the camera target (x only) to the engaged pair, 0.6 s */
+  const flyToSel = (): void => {
+    if (!viewer || !fly) return;
+    const ap = activePair();
+    const x = ap ? ap.x : sel === '4' ? 0.02 : 0.03;
+    const gx = group.position.x;
+    const t = viewer.controls.target;
+    const p = viewer.camera.position;
+    const dx = x - (t.x - gx);
+    fly([p.x - gx + dx, p.y, p.z], [x, t.y, t.z], 0.6);
+  };
+
   const applySel = (): void => {
     const ap = activePair();
     const act: string[] = ['constMesh', 'inputShaft', 'counterShaft'];
@@ -327,6 +330,19 @@ export function createSectionB(): Section {
       // neutral: power stops at the countershaft
     }
     hl.setActive(act);
+    const on = new Set(act);
+    for (const [id, meshes] of hl.byId) {
+      for (const m of meshes) {
+        const orig = (m.userData.orig ??= m.userData.base) as THREE.Material;
+        if (GEAR_IDS.has(id)) {
+          m.userData.base = on.has(id) ? orig : dimMat;
+          m.userData.activeMat = pathMat;
+        } else if (SHAFT_IDS.has(id)) {
+          m.userData.activeMat = shaftTint;
+        } else m.userData.activeMat = pathMat;
+      }
+    }
+    hl.refresh();
     setPath(pts);
     refreshReadout();
     applyLabels();
@@ -340,6 +356,7 @@ export function createSectionB(): Section {
     onChange: (v) => {
       sel = v;
       applySel();
+      flyToSel();
     },
   });
   const selWrap = h('div', { class: 'field' }, [h('div', { class: 'field-head' }, [h('span', { class: 'field-label', text: '변속 레버' })]), selSeg.el]);
@@ -381,7 +398,7 @@ export function createSectionB(): Section {
     h('div', { class: 'fact', text: BOX_EDU.fact }),
   );
   const optCard = card('보조 설정 · OPTIONS', '00');
-  optCard.body.append(sRpm.el, labWrap);
+  optCard.body.append(sRpm.el);
   panel.append(intro, optCard.el, rd.el, freeCard.el, eduCard.el);
 
   const fmtRpm = (v: number): string => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(0)} rpm`;
@@ -432,6 +449,11 @@ export function createSectionB(): Section {
     controls: [selWrap],
     bind: (ctx) => {
       viewer = ctx.viewer;
+      fly = ctx.flyTo;
+    },
+    setLabelMode(m) {
+      labMode = m;
+      applyLabels();
     },
     hl,
     labels,
@@ -493,7 +515,7 @@ export function createSectionB(): Section {
           const x = path[3 * k] + (path[3 * k + 3] - path[3 * k]) * f;
           const y = path[3 * k + 1] + (path[3 * k + 4] - path[3 * k + 1]) * f;
           const z = path[3 * k + 2] + (path[3 * k + 5] - path[3 * k + 2]) * f;
-          flow.setParticleXYZ(i, x, y, z, 1.0, 0.55 + 0.25 * f, 0.15, 1);
+          flow.setParticleXYZ(i, x, y, z, 1.0, 0.478, 0.102, 1);
         }
         flow.commit();
       }
@@ -511,6 +533,9 @@ export function createSectionB(): Section {
       for (const g of geos) g.dispose();
       (edges.material as THREE.Material).dispose();
       keyMat.dispose();
+      pathMat.dispose();
+      shaftTint.dispose();
+      dimMat.dispose();
       disposeGearCache();
       mats.dispose();
     },

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { addLabel } from '../../core/labels';
 import { h, slider, card } from '../../ui/controls';
 import { gearGeometry, meshAngle } from './gearGeo';
-import { Highlighter, makeMats, disposeGroup, RPM_TO_RAD, type Section, type Mats } from './common';
+import { Highlighter, makeMats, disposeGroup, RPM_TO_RAD, type Section, type Mats, type LabelMode } from './common';
 import { PART_INFO, RATIO_EDU, SECTION_INTRO } from './content';
 
 const M = 0.01; // module 10 mm (scene unit = 1 m)
@@ -70,6 +70,16 @@ export function createSectionA(): Section {
   };
   const g1 = mk('gearIn', 1);
   const g2 = mk('gearOut', 2);
+  // the blue dots are reference marks fixed to each gear (to see its rotation); name them on the model too
+  const dotLabels = [g1, g2].map((g, i) => addLabel(g.dot, 3 + i, '기준점 (회전 확인)', undefined, { leader: { dx: i === 0 ? -40 : 40, dy: 30 } }));
+  let active = true;
+  let labMode: LabelMode = 'key';
+  const applyLabels = (): void => {
+    const on = active && labMode !== 'off';
+    g1.label.setVisible(on);
+    g2.label.setVisible(on);
+    for (const l of dotLabels) l.setVisible(active && labMode === 'all');
+  };
 
   // contact point marker
   const contact = new THREE.Mesh(new THREE.SphereGeometry(0.013, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff7a1a }));
@@ -123,7 +133,8 @@ export function createSectionA(): Section {
     const val = h('b', { class: 'gx-val', text: '--' });
     return { row: h('div', { class: 'gx-row' }, [h('span', { text: label }), val]), val };
   };
-  const rRatio = kv('기어비 i = Z₂ / Z₁');
+  const rRatio = kv('기어비 i');
+  rRatio.row.classList.add('gx-nowrap');
   const rIn = kv('입력 (구동)');
   const rOut = kv('출력 (피동)');
   const rTq = kv('출력 토크');
@@ -136,7 +147,11 @@ export function createSectionA(): Section {
   };
   const bSpd = mkBar('속도 (출력 / 입력)');
   const bTrq = mkBar('토크 (출력 / 입력)');
-  rd.body.append(rRatio.row, rIn.row, rOut.row, rTq.row, rP.row, h('div', { class: 'gx-bars' }, [bSpd.el, bTrq.el]));
+  const legend = h('div', { class: 'gx-legend' }, [
+    h('span', {}, [h('i', { class: 'gx-dot gx-dot-blue' }), '파란 점 = 기어에 고정된 기준점 (회전 확인용)']),
+    h('span', {}, [h('i', { class: 'gx-dot gx-dot-orange' }), '주황 점 = 두 기어의 접촉점 (피치점)']),
+  ]);
+  rd.body.append(rRatio.row, rIn.row, rOut.row, rTq.row, rP.row, h('div', { class: 'gx-bars' }, [bSpd.el, bTrq.el]), legend);
 
   const trade = card('속도 vs 토크 · TRADE-OFF', '02');
   trade.body.append(
@@ -159,7 +174,7 @@ export function createSectionA(): Section {
     if (key === lastKey) return;
     lastKey = key;
     const kind = i > 1.001 ? '감속 (토크 ↑)' : i < 0.999 ? '증속 (속도 ↑)' : '1:1';
-    rRatio.val.textContent = `${z2}/${z1} = ${i.toFixed(2)} : 1  · ${kind}`;
+    rRatio.val.textContent = `${i.toFixed(2)} : 1 (${z2}/${z1}) · ${kind}`;
     rIn.val.textContent = `${rpm1.toFixed(0)} rpm · ${t1.toFixed(0)} N·m`;
     rOut.val.textContent = `${n2.toFixed(1)} rpm (역방향)`;
     rTq.val.textContent = `${t2.toFixed(1)} N·m  (η=${EFF})`;
@@ -182,7 +197,7 @@ export function createSectionA(): Section {
     panel,
     controls: [sZ1.el, sZ2.el],
     hl,
-    labels: [g1.label, g2.label],
+    labels: [g1.label, g2.label, ...dotLabels],
     update(dt) {
       theta += rpm1 * RPM_TO_RAD * dt;
       const a1 = theta;
@@ -193,14 +208,19 @@ export function createSectionA(): Section {
       halo.scale.setScalar(pulse);
     },
     info: (id) => PART_INFO[id] ?? null,
+    setLabelMode(m) {
+      labMode = m;
+      applyLabels();
+    },
     setActive(a) {
       group.visible = a;
-      g1.label.setVisible(a);
-      g2.label.setVisible(a);
+      active = a;
+      applyLabels();
     },
     dispose() {
       g1.label.dispose();
       g2.label.dispose();
+      for (const l of dotLabels) l.dispose();
       disposeGroup(group);
       ringPts.dispose();
       hubGeo.dispose();

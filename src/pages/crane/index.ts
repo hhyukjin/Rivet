@@ -102,8 +102,8 @@ export default function create(): Page {
       onWind: () => setWind(!windToggle.get()),
     });
     input = inp;
-    const joyL = createJoystick('왼쪽 레버', { up: '트롤리<br>밖', down: '트롤리<br>안', left: '선회<br>좌', right: '선회<br>우' });
-    const joyR = createJoystick('오른쪽 레버', { up: '호이스트<br>↑', down: '호이스트<br>↓', left: '', right: '' });
+    const joyL = createJoystick('왼쪽 레버', { up: '트롤리 밖', down: '트롤리 안', left: '선회 좌', right: '선회 우' });
+    const joyR = createJoystick('오른쪽 레버', { up: '호이스트 ↑', down: '호이스트 ↓', left: '', right: '' });
     inp.attachJoysticks(joyL, joyR);
     const joyWrap = h('div', { class: 'cr-joys' }, [joyL.el, joyR.el]);
     const pad = inp.createPad();
@@ -130,6 +130,7 @@ export default function create(): Page {
       const open = force ?? help.dataset.open !== 'true';
       help.dataset.open = String(open);
       helpBtn.setActive(open);
+      try { localStorage.setItem('rivet.help.crane', open ? 'open' : 'closed'); } catch { /* storage unavailable */ }
     }
 
     // ------------------------------------------------------------------ HUD + control bar
@@ -155,8 +156,15 @@ export default function create(): Page {
     const helpBtn = iconButton({ icon: '?', label: '키 안내', showLabel: true, active: true, onClick: () => toggleHelp() });
     const resetBtn = iconButton({ icon: icons.reset, label: '초기화 (R)', showLabel: true, onClick: () => fullReset() });
     lay.controlBar.append(camSeg.el, h('span', { class: 'control-sep' }), windToggle.el, h('span', { class: 'control-sep' }), helpBtn.el, resetBtn.el);
-    help.dataset.open = 'true';
-    if (window.innerWidth <= 900) toggleHelp(false);
+    // R14-13: first visit opens the help, later visits start closed (state persisted)
+    let helpSaved: string | null = null;
+    try { helpSaved = localStorage.getItem('rivet.help.crane'); } catch { /* storage unavailable */ }
+    const helpStartOpen = helpSaved === null || helpSaved === 'open';
+    help.dataset.open = String(helpStartOpen);
+    helpBtn.setActive(helpStartOpen);
+    try { if (helpSaved === null) localStorage.setItem('rivet.help.crane', 'closed'); } catch { /* storage unavailable */ }
+    if (!helpStartOpen) helpBtn.el.classList.add('cr-help-pulse');
+    if (window.matchMedia('(max-width: 900px)').matches) toggleHelp(false);
 
     // ------------------------------------------------------------------ rail
     // 01 mission

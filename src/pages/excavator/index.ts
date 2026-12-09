@@ -135,7 +135,7 @@ export default function create(): Page {
       onHelp: () => toggleHelp(),
     });
     input = inp;
-    const joyL = createJoystick('왼쪽 레버', { up: '암 밀기', down: '암 당김', left: '좌<br>선회', right: '우<br>선회' });
+    const joyL = createJoystick('왼쪽 레버', { up: '암 밀기', down: '암 당김', left: '좌 선회', right: '우 선회' });
     const joyR = createJoystick('오른쪽 레버', { up: '붐 ↓', down: '붐 ↑', left: '컬', right: '덤프' });
     inp.attachJoysticks(joyL, joyR);
     const joyWrap = h('div', { class: 'exc-joys' }, [joyL.el, joyR.el]);
@@ -160,6 +160,7 @@ export default function create(): Page {
       const open = force ?? help.dataset.open !== 'true';
       help.dataset.open = String(open);
       helpBtn.setActive(open);
+      try { localStorage.setItem('rivet.help.excavator', open ? 'open' : 'closed'); } catch { /* storage unavailable */ }
     }
 
     // ------------------------------------------------------------------ HUD + control bar
@@ -183,8 +184,15 @@ export default function create(): Page {
     const helpBtn = iconButton({ icon: '?', label: '키 안내', showLabel: true, active: true, onClick: () => toggleHelp() });
     const resetBtn = iconButton({ icon: icons.reset, label: '초기화 (R)', showLabel: true, onClick: () => fullReset() });
     lay.controlBar.append(camSeg.el, h('span', { class: 'control-sep' }), helpBtn.el, resetBtn.el);
-    help.dataset.open = 'true';
-    if (window.innerWidth <= 900) toggleHelp(false);
+    // R14-13: first visit opens the help, later visits start closed (state persisted)
+    let helpSaved: string | null = null;
+    try { helpSaved = localStorage.getItem('rivet.help.excavator'); } catch { /* storage unavailable */ }
+    const helpStartOpen = helpSaved === null || helpSaved === 'open';
+    help.dataset.open = String(helpStartOpen);
+    helpBtn.setActive(helpStartOpen);
+    try { if (helpSaved === null) localStorage.setItem('rivet.help.excavator', 'closed'); } catch { /* storage unavailable */ }
+    if (!helpStartOpen) helpBtn.el.classList.add('exc-help-pulse');
+    if (window.matchMedia('(max-width: 900px)').matches) toggleHelp(false);
 
     // ------------------------------------------------------------------ rail
     // 01 mission
