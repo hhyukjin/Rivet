@@ -9,7 +9,9 @@ import { DEG, TAU, clamp, damp, smoothstep } from '../../core/math';
 
 // ------------------------------------------------------------------ constants (m)
 export const CRANK_R = 0.043;
-export const ROD_L = 0.145;
+/** Pin-to-pin length. The baked rod mesh is 0.145 m; it is stretched along its axis by ROD_L / ROD_MESH_L (3.4%, eyes stay visually round). */
+export const ROD_L = 0.1488;
+const ROD_MESH_L = 0.145;
 export const PITCH = 0.091;
 export const BORE_R = 0.043;
 export const DECK_Y = 0.2;
@@ -319,9 +321,9 @@ export async function buildEngine(viewer: Viewer): Promise<EngineScene> {
   };
   const fbRod = (): THREE.Object3D => {
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(cylX(0.03, 0.022, 0)), new THREE.Mesh(cylX(0.016, 0.022, 0, ROD_L)));
-    const shank = new THREE.Mesh(new THREE.BoxGeometry(0.022, ROD_L - 0.03, 0.016));
-    shank.position.y = ROD_L / 2;
+    g.add(new THREE.Mesh(cylX(0.03, 0.022, 0)), new THREE.Mesh(cylX(0.016, 0.022, 0, ROD_MESH_L)));
+    const shank = new THREE.Mesh(new THREE.BoxGeometry(0.022, ROD_MESH_L - 0.03, 0.016));
+    shank.position.y = ROD_MESH_L / 2;
     g.add(shank);
     return g;
   };
@@ -417,6 +419,7 @@ export async function buildEngine(viewer: Viewer): Promise<EngineScene> {
 
   for (let c = 0; c < 4; c++) {
     gPiston.add(skin(pistonObjs[c], 'piston', mPiston));
+    rodObjs[c].scale.y = ROD_L / ROD_MESH_L;
     gRod.add(skin(rodObjs[c], 'conrod', mRod));
   }
 
