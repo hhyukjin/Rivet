@@ -81,13 +81,30 @@ class Bar {
   }
 }
 
+// Pressure tint ramp (pf = bar / relief): black -> cyan -> orange -> red (pulsing at >= 0.97).
+const P_STOPS = [0, 0.5, 0.85, 0.97];
+const P_COLS = [new THREE.Color(0x000000), new THREE.Color(0x4fc3f7), new THREE.Color(0xff7a1a), new THREE.Color(0xff3b30)];
+function pressureTint(pf: number, out: THREE.Color): void {
+  const f = pf < 0 ? 0 : pf > 1 ? 1 : pf;
+  let i = 0;
+  while (i < P_STOPS.length - 2 && f > P_STOPS[i + 1]) i++;
+  const k = Math.min(1, Math.max(0, (f - P_STOPS[i]) / (P_STOPS[i + 1] - P_STOPS[i])));
+  out.copy(P_COLS[i]).lerp(P_COLS[i + 1], k);
+}
+
 /** Hydraulic cylinder: barrel + rod; barrel fixed at base pin, rod end follows the rod pin. */
 class CylVisual {
   readonly group = new THREE.Group();
   private readonly rod: THREE.Mesh;
   private readonly rodEye: THREE.Mesh;
   private readonly lr: number;
-  constructor(parent: THREE.Object3D, x: number, rBarrel: number, rRod: number, lmin: number, lmax: number, barrelMat: THREE.Material, rodMat: THREE.Material, eyeMat: THREE.Material) {
+  private readonly barrelMat: THREE.MeshStandardMaterial;
+  private readonly rodMat: THREE.MeshStandardMaterial;
+  constructor(parent: THREE.Object3D, x: number, rBarrel: number, rRod: number, lmin: number, lmax: number, barrelMat0: THREE.Material, rodMat0: THREE.Material, eyeMat: THREE.Material) {
+    const barrelMat = (barrelMat0 as THREE.MeshStandardMaterial).clone();
+    const rodMat = (rodMat0 as THREE.MeshStandardMaterial).clone();
+    this.barrelMat = barrelMat;
+    this.rodMat = rodMat;
     const lb = lmin * 0.96;
     this.lr = lmax - lb + 0.12;
     const g = this.group;
@@ -100,6 +117,30 @@ class CylVisual {
     this.rod = addMesh(g, rz(new THREE.CylinderGeometry(rRod, rRod, this.lr, 16), 0), rodMat);
     cylX(g, rBarrel * 0.85, rBarrel * 2.2, eyeMat, 0, 0, 0, 16); // base eye
     this.rodEye = cylX(g, rRod * 1.3, rRod * 3, eyeMat, 0, 0, 0, 16);
+  }
+  /**
+   * Tint by pressure fraction pf (0..1 of relief). Head-side pressure glows the barrel;
+   * rod-side pressure glows the barrel and the rod too. `t` = seconds (3 Hz pulse near relief).
+   */
+  setPressure(pf: number, rodSide: boolean, t: number, on = true): void {
+    const b = this.barrelMat;
+    const r = this.rodMat;
+    if (!on) {
+      b.emissive.setRGB(0, 0, 0);
+      b.emissiveIntensity = 1;
+      r.emissive.setRGB(0, 0, 0);
+      r.emissiveIntensity = 1;
+      return;
+    }
+    pressureTint(pf, b.emissive);
+    const pulse = pf >= 0.97 ? 0.7 + 0.3 * Math.sin(t * Math.PI * 6) : 1;
+    b.emissiveIntensity = (0.15 + 0.55 * pf) * pulse * 2.5;
+    if (rodSide) {
+      r.emissive.copy(b.emissive);
+      r.emissiveIntensity = b.emissiveIntensity;
+    } else {
+      r.emissive.setRGB(0, 0, 0);
+    }
   }
   update(bf: number, by: number, rf: number, ry: number): void {
     const df = rf - bf;
@@ -384,6 +425,14 @@ export class ExcavatorModel {
     const sMat = castIron({ color: 0x2c343a, roughness: 0.7 });
     this.trackL.attachShoes(geo ?? new THREE.BoxGeometry(0.6, 0.03, 0.2), sMat);
     this.trackR.attachShoes(geo ?? new THREE.BoxGeometry(0.6, 0.03, 0.2), sMat);
+  }
+
+  /** Tint boom/arm/bucket cylinders by pressure fraction (0..1 of relief). */
+  setPressures(pBoom: number, pArm: number, pBucket: number, rodBoom: boolean, rodArm: boolean, rodBucket: boolean, t: number, on: boolean): void {
+    this.boomCyls[0].setPressure(pBoom, rodBoom, t, on);
+    this.boomCyls[1].setPressure(pBoom, rodBoom, t, on);
+    this.armCyl.setPressure(pArm, rodArm, t, on);
+    this.bktCyl.setPressure(pBucket, rodBucket, t, on);
   }
 
   /** Apply joint angles and align cylinders / linkage. `pose` must already be solved. */

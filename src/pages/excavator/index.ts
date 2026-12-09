@@ -7,7 +7,7 @@ import { Viewer } from '../../core/Viewer';
 import { clamp, damp } from '../../core/math';
 import { createLayout, hudTag } from '../../ui/layout';
 import { quiz } from '../../ui/quiz';
-import { card, h, segmented, slider, button, iconButton, icons } from '../../ui/controls';
+import { card, h, segmented, slider, button, iconButton, icons, toggle } from '../../ui/controls';
 import { barGauge, circularGauge } from '../../ui/gauge';
 import { Terrain } from './terrain';
 import { ExcavatorModel, DumpTruck, SoilParticles, DustPuffs, SkyDome } from './scene';
@@ -257,7 +257,10 @@ export default function create(): Page {
     const cylBoom = mkCyl('붐', CYL.boom);
     const cylArm = mkCyl('암', CYL.arm);
     const cylBucket = mkCyl('버킷', CYL.bucket);
+    let pressColor = true;
+    const pressToggle = toggle({ label: '3D 압력 색', checked: true, onChange: (v) => (pressColor = v) });
     cCard.body.append(
+      pressToggle.el,
       h('div', { class: 'exc-cyls' }, [cylBoom.el, cylArm.el, cylBucket.el]),
       h('p', { class: 'exc-note', text: '압력은 버킷의 흙 무게와 붐·암 자세(중력 모멘트)로 계산됩니다. 암을 멀리 뻗고 흙을 가득 담으면 붐 압력이 가장 높아집니다.' }),
     );
@@ -818,6 +821,10 @@ export default function create(): Page {
       demandBars.travel.set(flow.travel);
       demandBars.boom.el.classList.toggle('over', flow.demand > flow.pump && flow.boom > 0);
 
+      model.setPressures(
+        S.pBoom / RELIEF_BAR, S.pArm / RELIEF_BAR, S.pBucket / RELIEF_BAR,
+        loads.rodBoom, loads.rodArm, loads.rodBucket, performance.now() / 1000, pressColor,
+      );
       cylBoom.p.set(S.pBoom);
       cylArm.p.set(S.pArm);
       cylBucket.p.set(S.pBucket);

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { yellowPaint, darkPaint, steel, glass, castIron } from '../../core/materials';
 import { disposeObject3D } from '../../core/Viewer';
-import { addLabel } from '../../core/labels';
+import { addLabel, type Label } from '../../core/labels';
 import {
-  BUILDING, ZONE, MAST_H, TROLLEY_Y, JIB_LEN, COUNTER_LEN, HOOK_SEAT, RING_UP, LOAD_SPECS,
+  BUILDING, ZONE, MAST_H, R_MIN, R_MAX, HOOK_MASS, ratedLoad, TROLLEY_Y, JIB_LEN, COUNTER_LEN, HOOK_SEAT, RING_UP, LOAD_SPECS,
   CraneSim, Load, type LoadSpec,
 } from './sim';
 
@@ -138,6 +138,20 @@ const std = (color: number, rough = 0.85, metal = 0.05, o: THREE.MeshStandardMat
 const UP = new THREE.Vector3(0, 1, 0);
 
 // ---------------------------------------------------------------- crane model
+/** Largest radius where load / ratedLoad(r) <= u (same rule as the LMI), clamped to the jib range. */
+function radiusForUtil(load: number, u: number): number {
+  if (ratedLoad(R_MAX) * u >= load) return R_MAX;
+  if (ratedLoad(R_MIN) * u <= load) return R_MIN;
+  let lo = R_MIN;
+  let hi = R_MAX;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (ratedLoad(mid) * u >= load) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
 export class CraneScene {
   readonly root = new THREE.Group();
   readonly slew = new THREE.Group();
@@ -158,6 +172,14 @@ export class CraneScene {
   private readonly dir = new THREE.Vector3();
   private readonly q = new THREE.Quaternion();
   private readonly q2 = new THREE.Quaternion();
+  private readonly allowGroup = new THREE.Group();
+  private readonly allowFloor: THREE.Mesh;
+  private readonly allowRoof: THREE.LineLoop;
+  private readonly allowMat = new THREE.MeshBasicMaterial({ color: 0x7bd389, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide });
+  private readonly allowLineMat = new THREE.LineDashedMaterial({ color: 0x7bd389, dashSize: 0.8, gapSize: 0.6, transparent: true, opacity: 0.8 });
+  private readonly allowLabel: Label;
+  private allowR = -1;
+  private allowLevel = -1;
   private readonly ends = [new THREE.Vector3(), new THREE.Vector3()];
 
   constructor() {
@@ -310,6 +332,19 @@ export class CraneScene {
     zone.position.set(ZONE.cx, BUILDING.roof + 0.03, ZONE.cz);
     addLabel(zone, '', '옥상 목표 구역', new THREE.Vector3(0, 0.3, 0), { leader: { dx: 0, dy: -34 } });
     this.root.add(zone);
+
+    // ------------------------------------------------ allowed-radius ring (shown only while a load is hooked)
+    this.allowFloor = new THREE.Mesh(new THREE.BufferGeometry(), this.allowMat);
+    this.allowFloor.rotation.x = -Math.PI / 2;
+    this.allowFloor.position.y = 0.06;
+    this.allowFloor.renderOrder = 2;
+    this.allowRoof = new THREE.LineLoop(new THREE.BufferGeometry(), this.allowLineMat);
+    this.allowRoof.position.y = BUILDING.roof + 0.05;
+    this.allowGroup.add(this.allowFloor, this.allowRoof);
+    this.allowGroup.visible = false;
+    this.allowLabel = addLabel(this.allowGroup, '', '', new THREE.Vector3(0, 0.3, 0), { leader: { dx: 0, dy: -40 } });
+    this.allowLabel.setVisible(false);
+    this.root.add(this.allowGroup);
 
     // ------------------------------------------------ loads
     for (const spec of LOAD_SPECS) {
@@ -590,6 +625,41 @@ export class CraneScene {
     mesh.scale.set(1, len, 1);
   }
 
+  private updateAllowRing(sim: CraneSim): void {
+    const att = sim.attachedLoad;
+    const on = !!att;
+    if (this.allowGroup.visible !== on) {
+      this.allowGroup.visible = on;
+      this.allowLabel.setVisible(on);
+    }
+    if (!att) return;
+    const load = att.spec.mass + HOOK_MASS; // same mass the LMI uses (lmi.load)
+    const rAllow = radiusForUtil(load, 1);
+    const rWarn = radiusForUtil(load, 0.9);
+    if (Math.abs(rAllow - this.allowR) > 0.005) {
+      this.allowR = rAllow;
+      this.allowFloor.geometry.dispose();
+      this.allowFloor.geometry = new THREE.RingGeometry(Math.max(0.1, rAllow - 0.25), rAllow + 0.25, 128);
+      const pts: THREE.Vector3[] = [];
+      for (let i = 0; i < 128; i++) {
+        const a = (i / 128) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(a) * rAllow, 0, Math.sin(a) * rAllow));
+      }
+      this.allowRoof.geometry.dispose();
+      this.allowRoof.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+      this.allowRoof.computeLineDistances();
+      this.allowGroup.children.forEach((c) => { if ((c as { isCSS2DObject?: boolean }).isCSS2DObject) c.position.set(rAllow, 0.3, 0); });
+      this.allowLabel.setText(`허용 반경 ${rAllow.toFixed(1)} m`);
+    }
+    const lv = sim.r < rWarn ? 0 : sim.r < rAllow ? 1 : 2;
+    if (lv !== this.allowLevel) {
+      this.allowLevel = lv;
+      const col = lv === 0 ? 0x7bd389 : lv === 1 ? 0xffb547 : 0xff4d2e;
+      this.allowMat.color.setHex(col);
+      this.allowLineMat.color.setHex(col);
+    }
+  }
+
   update(sim: CraneSim, t: number, cabHidden: boolean, candidate: number): void {
     this.slew.rotation.y = sim.theta;
     this.trolley.position.x = sim.r;
@@ -642,6 +712,7 @@ export class CraneScene {
       }
       mat.emissiveIntensity = e;
     }
+    this.updateAllowRing(sim);
     this.zoneMat.opacity = 0.42 + 0.14 * Math.sin(t * 2.4);
     this.beacon.emissiveIntensity = 0.6 + 0.9 * (Math.sin(t * 4) > 0 ? 1 : 0);
   }

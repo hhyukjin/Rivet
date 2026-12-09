@@ -194,6 +194,7 @@ export default function create(): Page {
     const gRated = circularGauge({ label: '정격 하중', min: 0, max: 12, unit: 't', decimals: 1, color: 'var(--text-2)' });
     const gUtil = circularGauge({ label: '사용률', min: 0, max: 110, unit: '%', decimals: 0, color: (f) => utilColor((f * 110) / 100) });
     const lmiMsg = h('div', { class: 'cr-lmi-msg', attrs: { 'data-level': '0' }, text: '정상' });
+    const slewRow = h('div', { class: 'cr-note', text: '' });
     const chart = new MiniChart({ xMin: 0, xMax: 50, yMin: 0, yMax: 14, xLabel: '반경 (m)', yLabel: '정격 (t)', grid: 5 });
     const curve: number[] = [];
     for (let r = 3; r <= 50; r += 1) curve.push(r, ratedLoad(r));
@@ -202,6 +203,7 @@ export default function create(): Page {
     lCard.body.append(
       h('div', { class: 'gauge-row cr-gauges' }, [gLoad.el, gRad.el, gRated.el, gUtil.el]),
       lmiMsg,
+      slewRow,
       chart.el,
       h('p', { class: 'cr-note', text: '노란 곡선이 반경별 정격하중, 주황 점이 현재 하중입니다. 점이 곡선 위로 올라가면 과부하입니다.' }),
     );
@@ -456,6 +458,7 @@ export default function create(): Page {
       const msg = L.level === 2 ? '과부하 — 호이스트 올림 · 트롤리 밖 차단' : L.level === 1 ? '경고 — 정격의 90% 이상' : '정상';
       setText(lmiMsg, msg);
       lmiMsg.dataset.level = String(L.level);
+      setText(slewRow, `선회 가속 ×${sim.slewInertiaRatio.toFixed(2)} (I₀ / (I₀ + m·r²))`);
       const bt = L.level === 2 ? '⚠ 과부하 (LMI 100%+): 호이스트 올림·트롤리 밖 잠금. 트롤리를 안쪽(S)으로 당기세요.' : L.level === 1 ? '⚠ LMI 경고: 정격하중의 90% 이상입니다.' : '';
       if (bt !== S.lastBanner) {
         S.lastBanner = bt;

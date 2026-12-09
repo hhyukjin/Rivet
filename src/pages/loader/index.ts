@@ -9,6 +9,7 @@ import { createLayout, hudTag } from '../../ui/layout';
 import { quiz } from '../../ui/quiz';
 import { card, h, segmented, button, iconButton, icons, toggle } from '../../ui/controls';
 import { barGauge } from '../../ui/gauge';
+import { MiniChart } from '../../ui/chart';
 import { Terrain } from './terrain';
 import { DumpTruck, SoilParticles, DustPuffs, SkyDome } from './world';
 import { LoaderModel } from './model';
@@ -289,6 +290,41 @@ export default function create(): Page {
         h('span', {}, [h('i', { attrs: { style: 'background:#4FC3F7' } }), h('span', { text: '틸트 링크' })]),
       ]),
       liftBar.el, tiltBar.el, zKv,
+    );
+    // Bucket angle vs lift-arm angle at fixed tilt-cylinder length (R16-09)
+    const ZC_N = 34;
+    const zcPose = new Pose();
+    const zcPts = new Float32Array(ZC_N * 2);
+    const zcZero = new Float32Array([-28, 0, 38, 0]);
+    let zcLc = NaN;
+    const zChart = new MiniChart({
+      xMin: -28, xMax: 38, yMin: -10, yMax: 40,
+      xTicks: [-28, -10, 0, 10, 20, 38], yTicks: [-10, 0, 10, 20, 30, 40],
+      xLabel: '리프트 암 각 (°)', yLabel: '버킷 각 (°)',
+    });
+    zChart.setAriaLabel('틸트 실린더 길이를 고정하고 리프트 암을 올렸을 때 버킷 각도 곡선');
+    const zChartPaths = [
+      { points: zcZero, color: '#76838C', width: 1, dash: [4, 4] },
+      { points: zcPts, color: '#FFC21A', width: 2 },
+    ];
+    const updateZChart = (): void => {
+      if (Math.abs(pose.lenTilt - zcLc) < 0.005) return;
+      zcLc = pose.lenTilt;
+      zcPose.lc = zcLc;
+      let n = 0;
+      for (let i = 0; i < ZC_N; i++) {
+        zcPose.th = LIM.th.min + ((LIM.th.max - LIM.th.min) * i) / (ZC_N - 1);
+        if (!zcPose.solve()) continue;
+        zcPts[n++] = zcPose.th * DEG;
+        zcPts[n++] = zcPose.ab * DEG;
+      }
+      zChartPaths[1].points = n === zcPts.length ? zcPts : zcPts.subarray(0, n);
+      zChart.setPaths(zChartPaths);
+    };
+    zCard.body.append(
+      h('h3', { class: 'ldr-h3', text: '리프트 암 각 vs 버킷 각' }),
+      zChart.el,
+      h('p', { class: 'ldr-note', text: '실린더 길이를 그대로 두고 붐만 올렸을 때 버킷 각 (점선: 수평 0°). U/O로 틸트를 바꾸면 곡선 전체가 위아래로 움직입니다.' }),
     );
     for (const s of ZBAR_STEPS) zCard.body.append(h('h3', { class: 'ldr-h3', text: s.title }), h('p', { text: s.body }));
 
@@ -1079,6 +1115,8 @@ export default function create(): Page {
       zLift.textContent = `${(pose.lenLift * 1000).toFixed(0)} mm`;
       zTilt.textContent = `${(pose.lenTilt * 1000).toFixed(0)} mm`;
       zArm.textContent = `${(pose.th * DEG).toFixed(1)}°`;
+      updateZChart();
+      zChart.setDot(pose.th * DEG, pose.ab * DEG);
       zBkt.textContent = `${(pose.ab * DEG).toFixed(1)}° ${pose.ab > 0.02 ? '(롤백)' : pose.ab < -0.02 ? '(덤프)' : '(수평)'}`;
       zPin.textContent = `${(pose.Ky + 0).toFixed(2)} m`;
       const lever = tiltLever(pose);
